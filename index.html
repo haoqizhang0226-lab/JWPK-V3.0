@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="embedded-consult.css?v=20261116c&amp;rev=910391bf4aac">
   <link rel="stylesheet" href="consult-list-v32.css?v=consult-transfer-time&amp;rev=fd192effb032">
   <link rel="stylesheet" href="prototype-notes.css?v=20261116-full-tabs&amp;rev=e00d38cb1347">
-  <link rel="stylesheet" href="sales-order-detail-v32.css?v=combined-order-detail&amp;rev=17df91019367">
+  <link rel="stylesheet" href="sales-order-detail-v32.css?v=package-detail-layout&amp;rev=6284fdf4f3b4">
   <link rel="stylesheet" href="precheck-four-categories.css?v=unified-order-supplement&amp;rev=cd2588fbadb7">
   <link rel="stylesheet" href="scheduling-drawers.css?v=order-requirements-status&amp;rev=eefac0bc917e">
   <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview&amp;rev=7a57f6a3f76d">
@@ -204,6 +204,7 @@
     <div class="order-drawer-body">
       <div class="order-drawer-side">
         <section class="student-card"><div class="student-card-header"><strong>学生信息</strong></div><div class="student-card-fields" id="studentFields"></div></section>
+        <section class="student-card" id="salesCombinedOrderInfo" hidden><div class="student-card-header"><strong>组合排课单信息</strong></div><div class="student-card-fields"><div class="student-field-value"></div></div></section>
         <section class="order-consult-card" aria-label="售前咨单"><div class="order-consult-header"><strong>售前咨单</strong></div><div class="order-consult-body" id="orderConsultBody"></div><div class="order-consult-actions" id="orderConsultActions"><button type="button" id="orderConsultLinkButton">关联售前咨单</button></div></section>
       </div>
       <div class="order-drawer-main"><section class="drawer-card course-card"><div class="drawer-card-title"><strong id="detailPackagesTitle">课程信息</strong></div><div class="order-package-summary" id="detailPackages"></div></section><div id="detailOrderInfo"></div></div>
@@ -333,7 +334,7 @@
   <script src="analysis-motion.js?v=20261126-success&amp;rev=bf6e8f6d298c"></script>
   <script src="order-analysis-summary.js?v=order-requirements-status&amp;rev=41fc81a0ec41"></script>
   <script src="package-order-assignment.js?v=schedule-details&amp;rev=14c932547e68"></script>
-  <script src="app.js?v=unified-order-supplement&amp;rev=7fe6d2456113"></script>
+  <script src="app.js?v=package-detail-layout&amp;rev=18ae09d5040e"></script>
   <script src="create-order-groups.js?v=lesson-type-approvals&amp;rev=ee9c09ca38a5"></script>
   <script src="create-order-form.js?v=20261114a&amp;rev=7cd24ad78453"></script>
   <script src="consult-preplan-pdf.js?v=teacher-availability-export&amp;rev=7c125b642bb0"></script>

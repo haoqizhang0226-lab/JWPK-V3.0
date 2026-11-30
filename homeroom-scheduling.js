@@ -15,6 +15,7 @@
   const student = '授课反馈产品验收';
   const owner = '李春玲';
   const defaultPackage = '英联邦-英联邦学科-ALEVEL-1v1';
+  const assignment = window.packageOrderAssignment;
   const computer = 'ALEVEL-计算机-AQA-线上';
   const biology = 'ALEVEL-生物-OCR-线下';
   const statuses = ['待分配', '处理中', '已完成', '已驳回', '已撤回', '待提交'];
@@ -37,25 +38,40 @@
     name, start: '2026-11-' + start, type: types[type], handler, status: statuses[status],
     end: end ? '2026-11-' + end : '--', applicant, property: properties[property], dedicated: index < 11
   }));
-  const orderPackages = ['英联邦学科-ALEVEL-商务-1V1', '英联邦学科-GCSE-数学-1V1', '英联邦学科-ALEVEL-计算机-1V1'];
+  const samplePackages = [
+    { system:'英联邦学科', item:'ALEVEL', courses:[{name:'商务',board:'OCR',grade:'AS',mode:'线上',hours:10}] },
+    { system:'英联邦学科', item:'GCSE', courses:[{name:'数学',board:'CAIE',grade:'IG',mode:'线上',hours:8}] }
+  ];
   const sampleOrder = {
-    name: student,
-    start: '2026-11-18 10:30:00', type: types[0], handler: owner, status: statuses[1],
-    end: '--', applicant: owner, property: properties[0], dedicated: true
+    id:'homeroom-combined-demo', created:'2026-11-18 10:30:00', type:types[0], handler:owner, status:statuses[1],
+    finished:'--', applicant:owner, attribute:properties[0],
+    submission:{student,packages:samplePackages,courses:samplePackages.flatMap(pack=>pack.courses)}
   };
-  const sampleSuborders = ordersForPackages(sampleOrder, orderPackages.slice(0, 2));
-  const combinedOrders = [aggregateOrders(sampleOrder, sampleSuborders)];
-  orders.push(...sampleSuborders);
+  const initial = orderRowsFor(sampleOrder,true);
+  const combinedOrders = [initial.parent];
+  orders.unshift(...initial.rows);
 
-  function ordersForPackages(order, packages) {
-    return packages.map(packageName => ({
-      ...order, packageName, name: order.name + '-' + packageName, combined: packages.length > 1
-    }));
+  function orderRowsFor(order,dedicated) {
+    const summary = assignment.combined(order) ? assignment.summarize(order) : null;
+    const rowFor = item => ({
+      name:item.course, start:item.created, type:item.type, handler:item.handler,
+      status:item.status, end:item.finished, applicant:item.applicant, property:item.attribute,
+      rejectReason:item.rejectReason, dedicated, submission:item.submission, supplements:item.supplements,
+      combined:assignment.isChild(item), combinedOrderName:item.combinedOrderName, courses:item.submission.courses
+    });
+    let courseNumber = 0;
+    const rows = (summary?.childOrders || [order]).map(item=>{
+      const row = rowFor(item);
+      row.courses = row.courses.map(course=>{
+        const key = 'course-' + (++courseNumber);
+        return {...course,specifiedTeacher:order.submission.specifiedTeachers?.[key],selectedTeacher:order.submission.selectedTeachers?.[key]};
+      });
+      return row;
+    });
+    const parent = summary ? {...rowFor(summary),suborders:rows} : null;
+    return {rows,parent};
   }
 
-  function aggregateOrders(order, suborders) {
-    return { ...order, name: suborders.map(item => item.name).join(' / '), suborders };
-  }
   const renewals = [
     ['11-11 17:13', 20, computer, '(1)'], ['11-11 15:58', 10, computer],
     ['11-09 14:15', 10, computer], ['11-08 14:58', 30, computer],
@@ -176,31 +192,17 @@
   }
 
   function addSubmittedOrder(order) {
-    const data = {
-      name: order.course, start: order.created, type: order.type, handler: order.handler,
-      status: order.status, end: order.finished, applicant: order.applicant,
-      property: order.attribute, dedicated, submission: order.submission, supplements: order.supplements
-    };
-    const combined = order.suborders.length > 1;
-    let courseNumber = 0;
-    const suborders = order.suborders.map(item => ({
-      ...data, ...item, combined,
-      courses: item.courses.map(course => {
-        const key = `course-${++courseNumber}`;
-        return { ...course, specifiedTeacher: order.submission.specifiedTeachers?.[key],
-          selectedTeacher: order.submission.selectedTeachers?.[key] };
-      })
-    }));
-    orders.unshift(...suborders);
-    if (combined) combinedOrders.unshift(aggregateOrders(data, suborders));
-    setOrderMode(combined ? 'combined' : 'individual');
+    const {rows,parent} = orderRowsFor(order,dedicated);
+    orders.unshift(...rows);
+    if (parent) combinedOrders.unshift(parent);
+    setOrderMode(parent ? 'combined' : 'individual');
     panel.querySelector('.hr-service-filters').reset();
   }
 
   window.addEventListener('message', event => {
     if (!createDialog.open || event.origin !== location.origin ||
         event.source !== createDialog.querySelector('iframe')?.contentWindow) return;
-    if (event.data?.kind === 'homeroom-order-created' && event.data.order?.suborders?.length) {
+    if (event.data?.kind === 'homeroom-order-created' && event.data.order?.submission?.courses?.length) {
       addSubmittedOrder(event.data.order);
     }
     if (event.data?.kind === 'homeroom-order-close') createDialog.close();
@@ -213,13 +215,12 @@
   });
 
   function orderCourses(courses) {
-    if (!courses?.length) return '';
-    return `<ul class="hr-suborder-courses">${courses.map(course => {
-      const fields = [course.subject || course.name, course.board, course.grade, course.mode,
-        course.hours && `${course.hours} 课时`, course.specifiedTeacher && `指定教师 ${course.specifiedTeacher}`,
-        course.selectedTeacher && `授课教师 ${course.selectedTeacher}`];
-      return `<li>${escape(fields.filter(value => value && value !== '--').join(' · '))}</li>`;
-    }).join('')}</ul>`;
+    const columns = [['科目',course=>course.subject||course.name],['考试局',course=>course.board],
+      ['年级',course=>course.grade],['模块',course=>course.module],['授课模式',course=>course.mode],
+      ['校区',course=>course.campus],['课时',course=>course.hours],['授课老师',course=>course.selectedTeacher||course.specifiedTeacher]];
+    return `<div class="hr-order-course-scroll"><table><thead><tr>${columns.map(([label])=>`<th>${label}</th>`).join('')}</tr></thead>
+      <tbody>${courses?.length ? courses.map(course=>`<tr>${columns.map(([,read])=>`<td>${escape(read(course)??'--')}</td>`).join('')}</tr>`).join('')
+        : '<tr><td colspan="8">暂无课程信息</td></tr>'}</tbody></table></div>`;
   }
 
   function renderRows() {
@@ -292,10 +293,18 @@
     const verb = actionName === 'delete' ? '删除' : '撤回';
     const title = removing ? verb + (ordersPage ? '排课单' : '续排方案')
       : actionName === 'preview' ? '续排方案预览' : row?.suborders ? '组合排课单详情' : ordersPage ? '排课单详情' : '续排方案详情';
-    const details = row ? page.columns.filter(([key]) => !ordersPage || key !== 'status').map(([key, label]) => `<dt>${label}</dt><dd>${escape(row[key])}</dd>`).join('') : '';
-    const packages = row?.suborders ? `<dt>包含排课单</dt><dd class="hr-combined-suborders">${row.suborders.map((item, index) =>
-      `<section>排课单名称：<button type="button" class="hr-service-link" data-suborder="${index}">${escape(item.name)}</button>${orderCourses(item.courses)}</section>`).join('')}</dd>`
-      : row?.packageName ? `<dt>课时包</dt><dd>${escape(row.packageName)}${orderCourses(row.courses)}</dd>` : '';
+    const details = row ? page.columns.map(([key, label]) => `<dt>${label}</dt><dd>${escape(row[key])}</dd>`).join('') : '';
+    const courseDetails = row?.suborders ? row.suborders.map((item,index) => `
+      <section class="hr-order-package">
+        <h4><button type="button" class="hr-service-link" data-suborder="${index}">${escape(item.name)}</button></h4>
+        ${orderCourses(item.courses)}
+        <dl class="hr-order-package-status">
+          <div><dt>排课单状态</dt><dd>${escape(item.status||'--')}</dd></div>
+          <div><dt>处理人</dt><dd>${escape(item.handler||'--')}</dd></div>
+          <div><dt>完成时间</dt><dd>${escape(item.end||'--')}</dd></div>
+          ${item.status==='已驳回'?`<div><dt>驳回原因</dt><dd>${escape(item.rejectReason||'--')}</dd></div>`:''}
+        </dl>
+      </section>`).join('') : orderCourses(row?.courses);
     const renewal = row?.renewalCourses ? `<dt>学生姓名</dt><dd>${escape(row.student)}</dd>
       <dt>方案课程</dt><dd><ul class="hr-suborder-courses">${row.renewalCourses.map(item =>
         `<li>${escape([item.kind, item.course, item.hours + ' 课时', item.teacher].join(' · '))}</li>`).join('')}</ul></dd>` : '';
@@ -314,9 +323,17 @@
         text:submission?.originalTimeRequirement??(submission?.requirement||preciseDescription(submission?.preciseTime)),
         attachments:submission?.requirementAttachments,supplements:row.supplements
       })}</section>` : '';
+    const orderDetail=ordersPage&&row&&!removing;
+    const parentInfo=row?.combinedOrderName?`<section class="hr-order-detail-card"><h3>组合排课单信息</h3><p>${escape(row.combinedOrderName)}</p></section>`:'';
+    const body=orderDetail?`<div class="hr-order-detail"><aside>
+      <section class="hr-order-detail-card"><h3>基本信息</h3><dl>${details}</dl></section>${parentInfo}
+      </aside><div class="hr-order-detail-main">
+        <section class="hr-order-detail-card"><h3>${row.suborders?'排课单信息':'课程信息'}</h3>${courseDetails}</section>
+        ${orderRequirements}
+      </div></div>`:`<dl>${details}${renewal}${ordersPage?'':request}</dl>`;
     dialog.innerHTML = `<form method="dialog"><header><h2 id="hrServiceDialogTitle">${title}</h2><button type="button" class="hr-dialog-close" aria-label="关闭">×</button></header>
       <div class="hr-service-dialog-body">${removing
-        ? `<p>确认${verb}「${escape(row.name)}」？</p>` : `<dl>${details}${packages}${renewal}${ordersPage?'':request}</dl>${orderRequirements}`}</div>
+        ? `<p>确认${verb}「${escape(row.name)}」？</p>` : body}</div>
       <footer><button type="button" class="hr-button" data-dismiss>${removing ? '取消' : '关闭'}</button>
       ${removing ? `<button type="submit" class="hr-button hr-primary">确认${verb}</button>` : ''}</footer></form>`;
     dialog.querySelectorAll('.hr-dialog-close, [data-dismiss]').forEach(button => button.addEventListener('click', () => dialog.close()));

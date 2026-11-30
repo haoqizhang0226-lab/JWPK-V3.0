@@ -649,7 +649,7 @@
       ];
       const heading=isCombined?`<button class="educator-suborder-link" type="button" data-view-package="${child.packageIndex}">${value(name)}</button>`:`<span>${value(name)}</span>`;
       const assign=isCombined&&child.status==='待分配'?`<button class="educator-suborder-assign" type="button" data-assign-package="${child.packageIndex}">分配排课单</button>`:'';
-      const tableHeading=isChild?'':`<div class="educator-suborder-heading"><div class="flow-course-group-head"><span class="educator-course-bag" aria-hidden="true">▣</span>${heading}</div>${assign}</div>`;
+      const tableHeading=!isCombined?'':`<div class="educator-suborder-heading"><div class="flow-course-group-head"><span class="educator-course-bag" aria-hidden="true">▣</span>${heading}</div>${assign}</div>`;
       const metadata=isCombined?`<dl class="educator-suborder-status">
         <div><dt>排课单状态</dt><dd>${value(child.status)}</dd></div>
         <div><dt>处理人</dt><dd>${value(child.handler)}</dd></div>

@@ -374,3 +374,21 @@ button.hr-header-icon { padding: 0; border: 0; background: none; }
   .hr-side-menu > .hr-service-menu { gap: 3px; padding-inline: 2px; font-size: 10px; }
   .hr-service-menu > * { min-height: 34px; justify-content: center; padding-inline: 1px; white-space: nowrap; }
 }
+
+.hr-service-dialog:has(.hr-order-detail) { width: min(1040px, calc(100vw - 32px)); }
+.hr-order-detail { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); gap: 14px; }
+.hr-order-detail aside, .hr-order-detail-main { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.hr-order-detail-card { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--hr-border); border-radius: 5px; }
+.hr-order-detail-card :is(h3,h4,p) { margin: 0; overflow-wrap: anywhere; }
+.hr-order-detail-card h3 { font-size: 14px; }
+.hr-order-detail-card h4 { font-size: inherit; }
+.hr-order-detail-card > dl { grid-template-columns: 76px minmax(0,1fr); gap: 8px; }
+.hr-order-package { display: grid; gap: 8px; }
+.hr-order-package + .hr-order-package { padding-top: 12px; border-top: 1px solid var(--hr-border); }
+.hr-order-course-scroll { overflow-x: auto; }
+.hr-order-course-scroll table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.hr-order-course-scroll :is(td,th) { padding: 7px 8px; border: 1px solid var(--hr-border); text-align: left; }
+.hr-order-course-scroll th { background: #f4f7fb; }
+.hr-order-detail .hr-order-package-status { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.hr-order-package-status > div { display: flex; gap: 5px; }
+@media (max-width: 700px) { .hr-order-detail { grid-template-columns: minmax(0,1fr); } }

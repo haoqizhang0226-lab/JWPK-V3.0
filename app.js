@@ -155,14 +155,11 @@ function courseInfo(order){
   return [['ALEVEL',order.type==='自组班排课单'?'1v3':'1v1',subject,'--','--','--','线下','--','--','--','--','--','--']];
 }
 function displayPackages(order){
-  const student=new Map(studentInfo(order)).get('姓名')||'学生';
   const packages=packagesForList(order);
-  if(packages.length)return packages.map(pack=>({...pack,name:window.packageOrderAssignment.packageName(order.submission,pack)}));
-  const rows=courseInfo(order);
-  const name=[student,'英联邦学科',rows[0]?.[0],rows.map(row=>row[2]).join('&'),order.type==='自组班排课单'?'1V3':'1V1'].filter(Boolean).join('-');
-  return [{name,courses:rows.map(row=>({subject:row[2],board:row[3],grade:row[4],module:row[5],studentLevel:row[12],mode:row[6],campus:row[7],hours:row[8],historicalTeacher:row[9]}))}];
+  if(packages.length)return packages;
+  return [{courses:courseInfo(order).map(row=>({subject:row[2],board:row[3],grade:row[4],module:row[5],studentLevel:row[12],mode:row[6],campus:row[7],hours:row[8],historicalTeacher:row[9]}))}];
 }
-function packageCourseTable(pack,index,{suborder,combinedName}={}){
+function packageCourseTable(pack,suborder,{showOrderName=false}={}){
   const courses=pack.courses||[];
   const fields=[
     ['科目',course=>course.subject||course.name],['考试局',course=>course.board],
@@ -171,16 +168,16 @@ function packageCourseTable(pack,index,{suborder,combinedName}={}){
     ['授课模式',course=>course.mode],['校区',course=>course.campus],
     ['课时',course=>course.hours],['历史授课老师',course=>course.historicalTeacher]
   ];
-  const heading=suborder&&!combinedName
-    ? `<a class="detail-package-label combined-suborder-link" href="${esc(orderDetailHref(suborder))}" data-suborder="${suborder.packageIndex+1}">${esc(suborder.course)}</a>`
-    : `<span class="detail-package-label">${esc(combinedName||pack.name||`课程包${index+1}`)}</span>`;
+  const heading=showOrderName&&suborder
+    ? `<div class="detail-package-heading"><span class="detail-package-icon" aria-hidden="true">▣</span><a class="detail-package-label combined-suborder-link" href="${esc(orderDetailHref(suborder))}" data-suborder="${suborder.packageIndex+1}">${esc(suborder.course)}</a></div>`
+    : '';
   const metadata=suborder?`<dl class="detail-suborder-status">
     <div><dt>排课单状态</dt><dd>${esc(suborder.status||'--')}</dd></div>
     <div><dt>处理人</dt><dd>${esc(suborder.handler||'--')}</dd></div>
     <div><dt>完成时间</dt><dd>${esc(suborder.finished||'--')}</dd></div>
     ${suborder.status==='已驳回'?`<div class="detail-suborder-reason"><dt>驳回原因</dt><dd>${esc(suborder.rejectReason||'--')}</dd></div>`:''}
   </dl>`:'';
-  return `<section class="detail-package-block"><div class="detail-package-heading"><span class="detail-package-icon" aria-hidden="true">▣</span>${heading}</div><div class="detail-package-table-scroll"><table><thead><tr>${fields.map(([label])=>`<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${courses.map(course=>`<tr>${fields.map(([,read])=>{const value=read(course)||'--';return `<td title="${esc(value)}">${esc(value)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9">暂无课程</td></tr>'}</tbody></table></div>${metadata}</section>`;
+  return `<section class="detail-package-block">${heading}<div class="detail-package-table-scroll"><table><thead><tr>${fields.map(([label])=>`<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${courses.map(course=>`<tr>${fields.map(([,read])=>{const value=read(course)||'--';return `<td title="${esc(value)}">${esc(value)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9">暂无课程</td></tr>'}</tbody></table></div>${metadata}</section>`;
 }
 function renderOrderInfo(order){
   const firstSample=!order.submission&&order.id===1;
@@ -284,10 +281,12 @@ function showDetail(id,push=true,packageNumber=null){
   const combinedDetail=packages.length>1&&packageIndex===undefined;
   const childDetail=packages.length>1&&packageIndex!==undefined?suborderForPackage(order,packageIndex):null;
   $('detailPackagesTitle').textContent=combinedDetail?'排课单信息':'课程信息';
-  $('detailPackages').innerHTML=shownPackages.map((pack,index)=>packageCourseTable(pack,index,{
-    suborder:combinedDetail?suborderForPackage(order,index):childDetail,
-    combinedName:childDetail?window.packageOrderAssignment.combinedName(order.submission):''
-  })).join('');
+  const combinedOrderInfo=$('salesCombinedOrderInfo');
+  combinedOrderInfo.hidden=!childDetail;
+  combinedOrderInfo.querySelector('.student-field-value').textContent=childDetail?.combinedOrderName||'';
+  $('detailPackages').innerHTML=shownPackages.map((pack,index)=>packageCourseTable(
+    pack,combinedDetail?suborderForPackage(order,index):childDetail,{showOrderName:combinedDetail}
+  )).join('');
   renderOrderInfo(childDetail||(combinedDetail?window.packageOrderAssignment.summarize(order):window.packageOrderAssignment.apply(order)));
   $('detailBackdrop').hidden=false;
   $('orderDrawer').hidden=false;
