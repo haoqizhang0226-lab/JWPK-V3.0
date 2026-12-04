@@ -249,3 +249,9 @@
   .course-time-slot-row { flex-wrap: wrap; }
   .course-time-slot-details { flex-wrap: wrap; }
 }
+
+.global-policy-list { display: grid; gap: 12px; }
+.global-policy-list > .btn { justify-self: start; }
+.global-policy-card .global-policy-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.global-policy-card .date-range-field { grid-column: 1 / -1; }
+.global-policy-card .date-range-inputs { max-width: 510px; }

@@ -20,18 +20,6 @@
 #orderPage .educator-detail-student{display:grid;gap:26px;padding:10px 20px 26px}
 #orderPage .educator-consult-card[hidden]{display:none!important}
 #orderPage .educator-detail-main{display:grid;align-content:start;gap:14px;min-width:0}
-#orderPage .legacy-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:16px 20px 20px}
-#orderPage .educator-schedule-info dt{color:#647183;font-size:12px}
-#orderPage .educator-schedule-info dd{margin:5px 0 0;color:#232e3e;font-weight:600;overflow-wrap:anywhere}
-#orderPage .educator-schedule-completion{padding:0 20px 20px}
-#orderPage .educator-schedule-completion h3{margin:0 0 12px;font-size:14px}
-#orderPage .educator-completion-dates{display:flex;flex-wrap:wrap;column-gap:36px;row-gap:8px;margin:0 0 16px}
-#orderPage .educator-completion-dates div{display:flex;align-items:baseline;gap:12px}
-#orderPage .educator-completion-dates dd{margin:0}
-#orderPage .educator-schedule-completion table{width:100%;min-width:620px;border-collapse:collapse;margin-bottom:16px}
-#orderPage .educator-schedule-completion :is(th,td){padding:9px 10px;border:1px solid #e4eaf2;text-align:center;font-size:12px}
-#orderPage .educator-schedule-completion th{background:#f7f9fc}
-#orderPage .educator-completion-notes{display:grid;gap:12px;margin:0 0 12px}
 #orderPage #flowPackageClasses{display:none!important}
 #orderPage .flow-course-groups{display:grid;gap:18px;padding:14px 20px 20px}
 #orderPage .flow-course-group{border:0;border-radius:0;background:#fff;min-width:0;overflow:hidden}
@@ -53,8 +41,8 @@
 #orderPage .educator-suborder-status dt{flex:none;color:#64758b}
 #orderPage .educator-suborder-status dd{margin:0;color:#233b57;overflow-wrap:anywhere;white-space:pre-wrap}
 #orderPage .educator-suborder-reason{flex-basis:100%}
-#orderPage:is(.combined-order-detail,.pending-package-detail) .legacy-fixed-actions :is(.reject-button,textarea,strong,#startScheduling,.legacy-manual){display:none}
-#orderPage.combined-order-detail .legacy-fixed-actions:not(:has(#packageDetailAssign:not([hidden]))){display:none}
+#orderPage:is(.combined-order-detail:not(.combined-scheduling-ready),.pending-package-detail) .legacy-fixed-actions :is(.reject-button,textarea,strong,#startScheduling,.legacy-manual){display:none}
+#orderPage.combined-order-detail:not(.combined-scheduling-ready) .legacy-fixed-actions:not(:has(#packageDetailAssign:not([hidden]))){display:none}
 #orderPage :is(#packageDetailAssign,#educatorCombinedOrder,#educatorScheduleCompletion)[hidden]{display:none!important}
 #orderPage .flow-course-group th:nth-child(8),#orderPage .flow-course-group th:nth-child(9){min-width:116px}
 #orderPage .educator-detail-facts{padding:10px 20px 25px}

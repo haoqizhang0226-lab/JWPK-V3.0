@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>教师推荐规则管理</title>
+  <title>教师推荐优先级</title>
   <style data-source="workspace.css">
 :root{font-family:Inter,"Microsoft YaHei","PingFang SC",Arial,sans-serif;color:#233650;background:#f3f6fb;font-size:14px;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-width:640px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.45}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a8c7ff;outline-offset:2px}[hidden]{display:none!important}
 .app-header{height:64px;padding:0 30px;display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #e2e9f3}.brand-mark{height:34px;width:34px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#215fd6,#6aa4f8);box-shadow:0 3px 9px rgba(34,99,215,.18);font-size:19px;font-weight:850;color:#fff}.brand-copy{display:flex;flex-direction:column;gap:2px}.brand-copy strong{font-size:13px;color:#203e65}.brand-copy span{font-size:10px;color:#8295ae}.header-divider{height:24px;border-left:1px solid #dbe4ef;margin:0 5px}.header-page{font-size:13px;color:#4b6382}.header-spacer{flex:1}.demo-badge{border-radius:20px;background:#edf4ff;color:#4976b4;padding:6px 10px;font-size:11px;font-weight:750}
@@ -271,10 +271,7 @@
 .org-chip-name{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .org-selection-count{flex:none;margin-left:4px;color:#2a73cf;font-size:11px;font-weight:700;white-space:nowrap}
 .org-detail-anchor{position:relative;display:inline-flex;align-items:center;gap:5px;min-width:0}
-.group-subrule:has(.approval-mark:is(:hover,:focus-visible)){position:relative;z-index:7}
-.org-detail-anchor .approval-mark{position:relative;flex:none;margin-left:0;cursor:help}
-.approval-tooltip{position:absolute;z-index:14;top:calc(100% + 9px);left:50%;width:max-content;max-width:280px;padding:9px 11px;border:1px solid #e3c49f;border-radius:5px;background:#fffaf3;box-shadow:0 8px 20px rgba(72,53,29,.16);color:#6c4d2d;font-size:12px;font-weight:400;line-height:1.55;text-align:left;white-space:normal;overflow-wrap:anywhere;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-50%)}
-.approval-mark:hover .approval-tooltip,.org-chip:focus-visible .approval-tooltip{opacity:1;visibility:visible}
+.org-detail-anchor .approval-mark{position:relative;flex:none;margin-left:0;cursor:inherit}
 .source-org-list{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .subrule-top .source-org-button{display:inline-flex;align-items:center;gap:3px;min-height:26px;padding:3px 8px;border:1px solid #dce6f3;border-radius:4px;background:#fff;color:#426fa6;font-size:12px;line-height:1.4;text-decoration:none;cursor:pointer}
 .subrule-top .source-org-button:hover,.subrule-top .source-org-button[aria-expanded="true"]{border-color:#88b6ee;background:#eff6ff;color:#1f71d8;text-decoration:none}
@@ -340,11 +337,19 @@ span.org-tree-caret{cursor:default}
 .entry-label{display:block;margin:13px 0 8px;color:#416081;font-size:12px;font-weight:700}
 .entry-editor .option-grid{gap:7px}
 .entry-editor .option-chip{font-size:12px}
-#entryPriorityList .priority-row{grid-template-columns:32px minmax(170px,1fr) minmax(250px,1.4fr) 92px;gap:9px}
+#entryPriorityList .priority-row{grid-template-columns:32px minmax(165px,1.15fr) minmax(195px,1fr) 92px;gap:9px}
 #entryPriorityList .priority-options{grid-column:auto;display:flex;align-items:center;flex-wrap:nowrap;gap:9px;padding:0;min-width:0}
 #entryPriorityList .approval-option{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;color:#805f40}
-#entryPriorityList .approval-text-input{flex:1;min-width:0;height:34px;padding:0 9px;border:1px solid #cad9e9;border-radius:5px;color:#35516e;background:#fff;font-size:12px}
-#entryPriorityList .approval-text-input:focus{outline:2px solid #a8c9f4;border-color:#3982ed}
+#entryPriorityList .priority-scope{grid-column:2/-1;grid-row:2;display:flex;align-items:center;gap:12px;min-width:0;padding-top:3px}
+#entryPriorityList .priority-scope-label{color:#526b88;font-size:12px;font-weight:650;white-space:nowrap}
+#entryPriorityList .priority-scope-choices{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#entryPriorityList .priority-scope-choice{gap:5px;padding:5px 7px;border:1px solid #dce6f1;border-radius:5px;background:#fff;color:#48637f;font-size:11px;cursor:pointer}
+#entryPriorityList .priority-scope-choice input{margin:0}
+#entryPriorityList .priority-scope-choice:has(input:checked){border-color:#a5c7f4;background:#edf5ff;color:#245fa8}
+.priority-tier-summary{display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;margin-left:4px;font-size:11px;color:#586e88}
+.priority-tier-summary .priority-scope-badge{background:#edf4ff;color:#3a679e;border-radius:4px;padding:3px 6px}
+#entryPriorityList .approval-person-input{flex:1;min-width:0;height:34px;padding:0 9px;border:1px solid #cad9e9;border-radius:5px;color:#35516e;background:#fff;font-size:12px}
+#entryPriorityList .approval-person-input:focus{outline:2px solid #a8c9f4;border-color:#3982ed}
 .entry-editor .add-priority{margin-top:10px}
 .name-field span{color:#355679;font-weight:700}
 .name-field input{width:100%}
@@ -380,8 +385,7 @@ span.org-tree-caret{cursor:default}
 .picker-leaf:disabled{color:#b8c1cd;cursor:not-allowed}
 .picker-leaf:disabled span{color:#cbd3dc}
 @media(max-width:900px){.group-card{padding:14px}}
-@media(max-width:720px){.group-card-head{flex-wrap:wrap}.group-card-actions{width:100%;justify-content:flex-end}#entryPriorityList .priority-row{grid-template-columns:30px minmax(150px,1fr) 92px}#entryPriorityList .priority-options{grid-column:2/-1;grid-row:2}.rule-drawer{width:100vw}.picker-popover{height:190px}.picker-path{max-width:52vw}.org-detail-popover,.priority-preview .org-detail-popover{position:fixed;top:auto;right:16px;bottom:16px;left:16px;max-width:none;width:auto}.org-detail-popover::before{display:none}}
-
+@media(max-width:720px){.group-card-head{flex-wrap:wrap}.group-card-actions{width:100%;justify-content:flex-end}#entryPriorityList .priority-row{grid-template-columns:30px minmax(150px,1fr) 92px}#entryPriorityList .priority-scope{grid-column:2/-1;grid-row:2;align-items:flex-start;gap:7px}#entryPriorityList .row-actions{grid-column:3;grid-row:1}#entryPriorityList .priority-options{grid-column:2/-1;grid-row:3}.rule-drawer{width:100vw}.picker-popover{height:190px}.picker-path{max-width:52vw}.org-detail-popover,.priority-preview .org-detail-popover{position:fixed;top:auto;right:16px;bottom:16px;left:16px;max-width:none;width:auto}.org-detail-popover::before{display:none}}
 </style>
   <style data-source="embedded.css">
 body{background:#f5f7fb;color:#1d2433}
@@ -407,12 +411,13 @@ body{background:#f5f7fb;color:#1d2433}
 </style>
   
   <link rel="stylesheet" href="workspace-unified.css?rev=f334029a81c8">
-  <link rel="stylesheet" href="scheduling-drawers.css?v=20261127-full-screen&amp;rev=eefac0bc917e">
+  <link rel="stylesheet" href="scheduling-drawers.css?v=20261127-full-screen&amp;rev=364a9b3bb867">
+  <link rel="stylesheet" href="edu-teacher-priority-layout.css?v=three-scopes&amp;rev=9ea8860fcc53">
 </head>
 <body class="teacher-management-workspace">
   <main class="page-shell">
-    <div class="breadcrumb">智能排课配置 <span>／</span> 教师推荐规则管理</div>
-    <div class="page-heading"><h1>教师推荐规则管理</h1><button type="button" class="button button-primary" id="addTeacherRule">＋ 新增教师推荐规则</button></div>
+    <div class="breadcrumb">排课规则配置 <span>／</span> 教师推荐优先级</div>
+    <div class="page-heading"><h1>教师推荐优先级</h1><button type="button" class="button button-primary" id="addTeacherRule">＋ 新增教师推荐规则</button></div>
     <div id="groupList" class="group-list" aria-label="老师规则列表"></div>
   </main>
 
@@ -502,10 +507,19 @@ body{background:#f5f7fb;color:#1d2433}
     { id: 'union_suzhou', name: '唯寻苏州', parent: 'jiangsu', teacherId: 'union_suzhou', sourceId: 'suzhou_sales' },
     { id: 'union_suzhou_teaching', name: '教学部', parent: 'union_suzhou', teacherId: 'union_suzhou_teaching' }
   ];
-  const tier = (orgIds, approvalRequired = false, approvalText = '') => {
-    const selected = [...new Set(Array.isArray(orgIds) ? orgIds : orgIds ? [orgIds] : [])];
-    return { orgIds: selected, job: 'ALL', descendants: true, approvalRequired, approvalText };
-  };
+  const scopeLabels = {EDUCATOR:'教务',HOMEROOM:'学管',ADVISOR_CONSULT:'顾问'};
+  const scopeFields = Object.entries(scopeLabels);
+  function normalizeScopes(input) {
+    const values = Array.isArray(input) ? input : [input];
+    if (!input || values.includes('ALL')) return scopeFields.map(([key]) => key);
+    const legacy = {EDUCATOR_SCHEDULE:'EDUCATOR',EDUCATOR_MATCH:'EDUCATOR',HOMEROOM_RENEWAL:'HOMEROOM',HOMEROOM_SCHEDULE:'HOMEROOM'};
+    const normalized = new Set(values.map(key => legacy[key] || key));
+    return scopeFields.map(([key]) => key).filter(key => normalized.has(key));
+  }
+  const tier = (orgIds, approver = '', scopes) => ({
+    orgIds:[...new Set(Array.isArray(orgIds) ? orgIds : orgIds ? [orgIds] : [])],
+    job:'ALL', descendants:true, approver:String(approver ?? '').trim(), scopes:normalizeScopes(scopes)
+  });
   const entry = (id, mode, conditions, tiers) => ({ id, mode, conditions, tiers });
   const defaults = [
     { id: 'G001', name: '英联邦课程规则', courseIds: ['ALEVEL'], entries: [
@@ -516,7 +530,7 @@ body{background:#f5f7fb;color:#1d2433}
       entry('R005', 'ONLINE', ['union_sales', 'suzhou_sales'], [tier('union_puxi'), tier('union_pudong'), tier('union_suzhou')])
     ] },
     { id: 'G002', name: '托福课程规则', courseIds: ['TOEFL'], entries: [
-      entry('R006', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi', true, '推荐英联邦浦西中心老师需先由所属教学部门负责人审批。'), tier('oxmu_teaching', true, '推荐橡沐教学部老师需先向该部门负责人提交跨团队排课审批。')]),
+      entry('R006', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi', '英联邦浦西教学负责人'), tier('oxmu_teaching', '橡沐教学负责人')]),
       entry('R007', 'ONLINE', ['oxmu_sales', 'union_sales'], [tier('oxmu'), tier('union_puxi')])
     ] },
     { id: 'G003', name: '雅思课程规则', courseIds: ['IELTS'], entries: [
@@ -531,13 +545,11 @@ body{background:#f5f7fb;color:#1d2433}
     const tiers = [];
     for (const old of Array.isArray(raw.tiers) ? raw.tiers : []) {
       const previousApprovals = Object.values(old.approvalByOrg || {}).filter(item => item?.required);
-      const approvalRequired = !!old.approvalRequired || previousApprovals.length > 0;
-      const approvalText = [...new Set([old.approvalText, ...previousApprovals.map(item => item.text)].map(value => String(value || '').trim()).filter(Boolean))].join('；').slice(0, 300);
-      const row = tier(Array.isArray(old.orgIds) ? old.orgIds : old.orgId || '', approvalRequired, approvalText);
-      const duplicate = tiers.find(item => row.orgIds.length && item.orgIds.join('|') === row.orgIds.join('|'));
+      const approver = old.approver || previousApprovals.map(item => item.approver).filter(Boolean).join('、');
+      const row = tier(Array.isArray(old.orgIds) ? old.orgIds : old.orgId || '', approver, old.scopes ?? old.scope);
+      const duplicate = tiers.find(item => row.orgIds.length && item.scopes.join('|') === row.scopes.join('|') && item.orgIds.join('|') === row.orgIds.join('|'));
       if (!duplicate) { tiers.push(row); continue; }
-      duplicate.approvalRequired ||= row.approvalRequired;
-      if (row.approvalText && !duplicate.approvalText.includes(row.approvalText)) duplicate.approvalText = [duplicate.approvalText, row.approvalText].filter(Boolean).join('；').slice(0, 300);
+      if (!duplicate.approver) duplicate.approver = row.approver;
     }
     const mode = raw.mode === 'ONLINE' ? 'ONLINE' : 'OFFLINE_OMO';
     const conditions = Array.isArray(raw.conditions) ? raw.conditions.map(id => mode === 'OFFLINE_OMO' && id === 'suzhou' ? 'suyue' : id) : [];
@@ -630,16 +642,19 @@ body{background:#f5f7fb;color:#1d2433}
       const used = new Map();
       rule.tiers.forEach((row, index) => {
         if (!row.orgIds?.length) { issues.push(`${label}的第 ${index + 1} 位尚未选择教师架构。`); return; }
-        if (row.approvalRequired && !String(row.approvalText || '').trim()) issues.push(`${label}的第 ${index + 1} 位勾选了排课需审批，请填写提示文案。`);
+        if (!row.scopes.length) issues.push(`${label}的第 ${index + 1} 位请至少选择一个可用范围。`);
         for (const orgId of row.orgIds) {
           if (!orgs.some(item => item.id === orgId)) { issues.push(`${label}的第 ${index + 1} 位包含未知教师架构 ${orgId}。`); continue; }
           for (const member of orgScope(orgId)) {
-            if (used.has(member)) {
-              const previous = used.get(member);
+            const scopes = used.get(member) || [];
+            const overlap = scopes.find(item => item.scopes.includes('ALL') || row.scopes.includes('ALL') || item.scopes.some(scope => row.scopes.includes(scope)));
+            if (overlap) {
+              const previous = overlap.index;
               issues.push(previous === index ? `${label}的第 ${index + 1} 位所选教师架构范围交叉。` : `${label}的第 ${previous + 1} 位与第 ${index + 1} 位教师架构范围交叉。`);
               break;
             }
-            used.set(member, index);
+            scopes.push({ scopes: row.scopes, index });
+            used.set(member, scopes);
           }
         }
       });
@@ -677,7 +692,7 @@ body{background:#f5f7fb;color:#1d2433}
       const key = `teacher:${group.id}:${rule.id}:${index}`;
       const fullNames = row.orgIds.map(orgFullName);
       const summary = fullNames.length ? compactOrgPath(fullNames[0]) : '未选择架构';
-      return `<div class="org-detail-anchor"><button type="button" class="org-chip" data-show-org-path="${escapeHtml(key)}" aria-expanded="${state.activeOrgPopover === key}" aria-label="查看完整教师组织架构"><span class="org-chip-name">${escapeHtml(summary)}</span>${fullNames.length > 1 ? `<b class="org-selection-count">+${fullNames.length - 1}</b>` : ''}${row.approvalRequired ? `<span class="approval-mark" aria-label="审批提示：${escapeHtml(row.approvalText)}">排课需审批<span class="approval-tooltip" role="tooltip">${escapeHtml(row.approvalText)}</span></span>` : ''}</button>${orgHierarchyPopover(key, fullNames)}</div>`;
+      return `<div class="org-detail-anchor"><button type="button" class="org-chip" data-show-org-path="${escapeHtml(key)}" aria-expanded="${state.activeOrgPopover === key}" aria-label="查看完整教师组织架构"><span class="org-chip-name">${escapeHtml(summary)}</span>${fullNames.length > 1 ? `<b class="org-selection-count">+${fullNames.length - 1}</b>` : ''}</button><span class="priority-tier-summary">${row.scopes.map(scope => `<span class="priority-scope-badge">${escapeHtml(scopeLabels[scope])}</span>`).join('')}${row.approver ? `<span class="priority-approver-badge">${escapeHtml(row.approver)}</span>` : ''}</span>${orgHierarchyPopover(key, fullNames)}</div>`;
     }).join('<i>›</i>') || '<span>尚未配置教师架构</span>';
   }
   function conditionPreview(group, rule) {
@@ -690,12 +705,12 @@ body{background:#f5f7fb;color:#1d2433}
   }
   function modeModule(group, mode) {
     const rules = group.entries.filter(rule => rule.mode === mode);
-    return `<section class="group-module"><div class="group-module-head"><h3>${modeNames[mode]}规则</h3><button type="button" data-add-entry="${mode}" data-group="${escapeHtml(group.id)}">＋ ${mode === 'ONLINE' ? '新增线上规则' : '新增线下/OMO规则'}</button></div><div class="group-module-body">${rules.length ? rules.map(rule => `<div class="group-subrule ${state.activeOrgPopover?.includes(`:${rule.id}:`) ? 'is-org-popover-open' : ''}"><div class="subrule-top"><div class="subrule-field"><span>${mode === 'ONLINE' ? '排课发起人：' : '授课校区：'}</span>${conditionPreview(group, rule)}</div><button type="button" data-edit-entry="${escapeHtml(rule.id)}" data-group="${escapeHtml(group.id)}">编辑 →</button></div><div class="subrule-priority"><span>教师组织优先级：</span><div class="priority-preview">${priorityPreview(group, rule)}</div></div></div>`).join('') : '<div class="group-empty">暂无规则</div>'}</div></section>`;
+    return `<section class="group-module"><div class="group-module-head"><h3>${modeNames[mode]}规则</h3><button type="button" data-add-entry="${mode}" data-group="${escapeHtml(group.id)}">＋ ${mode === 'ONLINE' ? '新增线上规则' : '新增线下/OMO规则'}</button></div><div class="group-module-body">${rules.length ? rules.map(rule => `<div class="group-subrule ${state.activeOrgPopover?.includes(`:${rule.id}:`) ? 'is-org-popover-open' : ''}"><div class="subrule-top"><div class="subrule-field"><span>${mode === 'ONLINE' ? '排课发起人：' : '授课校区：'}</span>${conditionPreview(group, rule)}</div><button type="button" data-edit-entry="${escapeHtml(rule.id)}" data-group="${escapeHtml(group.id)}">编辑</button></div><div class="subrule-priority"><span>教师组织优先级：</span><div class="priority-preview">${priorityPreview(group, rule)}</div></div></div>`).join('') : '<div class="group-empty">暂无规则</div>'}</div></section>`;
   }
   function groupCard(group) {
     return `<article class="group-card"><header class="group-card-head"><h2>${escapeHtml(group.name)}</h2><div class="group-card-actions"><button type="button" class="button button-quiet" data-edit-group="${escapeHtml(group.id)}">编辑基本信息</button></div></header><div class="group-course-panel"><small>适用课程项</small><div class="group-course-items">${group.courseIds.length ? group.courseIds.map(id => `<span title="${escapeHtml(coursePath(id))}">${escapeHtml(coursePath(id))}</span>`).join('') : '<span class="unassigned">尚未选择课程项</span>'}</div></div><div class="group-modules">${modeModule(group, 'OFFLINE_OMO')}${modeModule(group, 'ONLINE')}</div></article>`;
   }
-  function render() { $('#groupList').innerHTML = state.groups.length ? state.groups.map(groupCard).join('') : '<div class="group-empty-page">暂无教师排课规则，点击“新增教师排课规则”开始配置。</div>'; }
+  function render() { $('#groupList').innerHTML = state.groups.length ? state.groups.map(groupCard).join('') : '<div class="group-empty-page">暂无教师推荐规则，点击“新增教师推荐规则”开始配置。</div>'; }
   function openModal(title, body, actions) { $('#modalTitle').textContent = title; $('#modalBody').innerHTML = body; $('#modalActions').innerHTML = actions; $('#modalBackdrop').hidden = false; }
   function closeModal() { $('#modalBackdrop').hidden = true; }
   function initialPicker(selectedIds) {
@@ -759,7 +774,9 @@ body{background:#f5f7fb;color:#1d2433}
     persist(); closeModal(); render(); toast('规则已创建，可按授课模式新增小规则');
   }
   function setDrawerVisibility(open) {
-    $('#drawerBackdrop').hidden = !open;
+    const backdrop = $('#drawerBackdrop');
+    backdrop.classList.toggle('group-dialog', open && state.editing?.type === 'group');
+    backdrop.hidden = !open;
     if (window.parent !== window) window.parent?.postMessage({ kind: 'SCHEDULING_DRAWER', open }, location.origin);
   }
   function openGroupEditor(group) {
@@ -767,6 +784,7 @@ body{background:#f5f7fb;color:#1d2433}
     state.attemptedSave = false;
     setDrawerVisibility(true);
     renderEditor();
+    $('#editGroupName').focus();
   }
   function openEntryEditor(group, rule = null, mode = null) {
     const draft = rule ? clone(rule) : entry(nextEntryId(), mode, [], []);
@@ -822,7 +840,7 @@ body{background:#f5f7fb;color:#1d2433}
       $('#entryPriorityList').innerHTML = draft.tiers.length ? draft.tiers.map((row, index) => {
         const fullNames = row.orgIds.map(orgFullName);
         const summary = fullNames.length ? `${fullNames[0]}${fullNames.length > 1 ? ` +${fullNames.length - 1}` : ''}` : '选择教师架构';
-        return `<div class="priority-row ${state.editing.openTeacherTree === index ? 'tree-open' : ''}" data-tier="${index}"><span class="priority-rank">${index + 1}</span><div class="teacher-org-picker"><button type="button" class="teacher-org-trigger ${row.orgIds.length ? 'has-value' : ''}" data-open-teacher-tree="${index}" aria-expanded="${state.editing.openTeacherTree === index}" title="${escapeHtml(fullNames.join('、'))}"><span>${escapeHtml(summary)}</span><i aria-hidden="true">⌄</i></button>${state.editing.openTeacherTree === index ? editableOrgTree('teacher', row.orgIds, state.editing.treeExpanded) : ''}</div><div class="priority-options"><label class="approval-option ${row.approvalRequired ? 'selected' : ''}"><input type="checkbox" data-field="approvalRequired" ${row.approvalRequired ? 'checked' : ''}>排课需审批</label>${row.approvalRequired ? `<input type="text" class="approval-text-input" data-field="approvalText" maxlength="300" placeholder="请输入审批提示文案" value="${escapeHtml(row.approvalText)}">` : ''}</div><div class="row-actions"><button type="button" data-move="up" aria-label="上移" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="down" aria-label="下移" ${index === draft.tiers.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="danger" data-remove-tier aria-label="删除架构">×</button></div></div>`;
+        return `<div class="priority-row ${state.editing.openTeacherTree === index ? 'tree-open' : ''}" data-tier="${index}"><span class="priority-rank">${index + 1}</span><div class="teacher-org-picker"><button type="button" class="teacher-org-trigger ${row.orgIds.length ? 'has-value' : ''}" data-open-teacher-tree="${index}" aria-expanded="${state.editing.openTeacherTree === index}" title="${escapeHtml(fullNames.join('、'))}"><span>${escapeHtml(summary)}</span><i aria-hidden="true">⌄</i></button>${state.editing.openTeacherTree === index ? editableOrgTree('teacher', row.orgIds, state.editing.treeExpanded) : ''}</div><label class="priority-options"><span>架构审批人</span><input type="text" class="approval-person-input" data-field="approver" maxlength="80" placeholder="选填" value="${escapeHtml(row.approver)}"></label><div class="priority-scope" role="group" aria-label="可用范围"><span class="priority-scope-label">可用范围</span><div class="priority-scope-choices">${scopeFields.map(([value, label]) => `<label class="priority-scope-choice"><input type="checkbox" data-field="scope" value="${value}" ${row.scopes.includes(value) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div><div class="row-actions"><button type="button" data-move="up" aria-label="上移" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="down" aria-label="下移" ${index === draft.tiers.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="danger" data-remove-tier aria-label="删除架构">×</button></div></div>`;
       }).join('') : '<div class="priority-empty">尚未添加教师架构</div>';
     }
     const proposed = type === 'group' ? draft : entryGroupDraft();
@@ -833,6 +851,7 @@ body{background:#f5f7fb;color:#1d2433}
   function saveEditor() {
     if (!state.editing) return;
     const { type, groupId, draft } = state.editing;
+    if (type === 'entry') draft.tiers.forEach(row => { row.approver = row.approver.trim(); });
     const proposed = type === 'group' ? draft : entryGroupDraft();
     const issues = groupIssues(proposed, [...state.groups.filter(item => item.id !== groupId), proposed]);
     if (issues.length) { state.attemptedSave = true; renderEditor(); toast('请先处理规则配置问题'); return; }
@@ -843,7 +862,7 @@ body{background:#f5f7fb;color:#1d2433}
   $('#addTeacherRule').addEventListener('click', () => {
     state.creatingCourseIds = [];
     state.creatingPicker = initialPicker([]);
-    openModal('新增教师排课规则', '<label class="name-field"><span>规则名称</span><input id="newGroupName" type="text" maxlength="40" placeholder="请输入规则名称"></label><div class="create-course-section"><strong>适用课程项（可多选）</strong><div class="course-picker" id="createCourseChoices"></div></div>', '<button type="button" class="button button-quiet" data-close-modal>取消</button><button type="button" class="button button-primary" data-confirm-create>提交</button>');
+    openModal('新增教师推荐规则', '<label class="name-field"><span>规则名称</span><input id="newGroupName" type="text" maxlength="40" placeholder="请输入规则名称"></label><div class="create-course-section"><strong>适用课程项（可多选）</strong><div class="course-picker" id="createCourseChoices"></div></div>', '<button type="button" class="button button-quiet" data-close-modal>取消</button><button type="button" class="button button-primary" data-confirm-create>提交</button>');
     renderCreateCourseChoices();
   });
   $('#groupList').addEventListener('click', event => {
@@ -908,14 +927,22 @@ body{background:#f5f7fb;color:#1d2433}
   $('#entryPriorityList').addEventListener('change', event => {
     if (state.editing?.type !== 'entry') return;
     const row = event.target.closest('[data-tier]');
-    if (!row || event.target.dataset.field !== 'approvalRequired') return;
-    state.editing.draft.tiers[Number(row.dataset.tier)].approvalRequired = event.target.checked;
-    renderEditor();
+    if (!row) return;
+    const tierRow = state.editing.draft.tiers[Number(row.dataset.tier)];
+    if (event.target.dataset.field === 'scope') {
+      const scope = event.target.value;
+      const checked = event.target.checked;
+      if (!Object.hasOwn(scopeLabels, scope)) return;
+      const selected = new Set(tierRow.scopes);
+      if (checked) selected.add(scope);
+      else selected.delete(scope);
+      tierRow.scopes = scopeFields.map(([value]) => value).filter(value => selected.has(value));
+    }
   });
   $('#entryPriorityList').addEventListener('input', event => {
-    if (state.editing?.type !== 'entry' || event.target.dataset.field !== 'approvalText') return;
+    if (state.editing?.type !== 'entry' || event.target.dataset.field !== 'approver') return;
     const row = event.target.closest('[data-tier]');
-    if (row) state.editing.draft.tiers[Number(row.dataset.tier)].approvalText = event.target.value;
+    if (row) state.editing.draft.tiers[Number(row.dataset.tier)].approver = event.target.value;
   });
   $('#saveGroup').addEventListener('click', saveEditor);
   $('#closeDrawer').addEventListener('click', () => closeEditor());
@@ -945,7 +972,6 @@ body{background:#f5f7fb;color:#1d2433}
   if (typeof window.addEventListener === 'function') window.addEventListener('message', event => { if (event.data?.kind === 'REQUEST_TEACHER_PRIORITY_CONFIG') syncToScheduling(); });
   render(); syncToScheduling();
 })();
-
 </script>
 </body>
 </html>

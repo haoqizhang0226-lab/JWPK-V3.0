@@ -15,6 +15,7 @@ Object.assign(orders[0],window.smartSchedulingV3DemoOrder);
 const sampleOrders=orders.concat(Array.from({length:2014},(_,i)=>({...orders[(i+1)%orders.length],id:i+11})));
 const allOrders=[...sampleOrders];
 const homeroomOrderEmbed=document.documentElement.classList.contains('embedded-homeroom-order');
+const requestedHeldSlots=homeroomOrderEmbed?window.frameElement?.heldSlots||[]:[];
 function notifyHomeroomOrder(kind,order){
   window.parent.postMessage({kind,order},location.origin);
 }
@@ -157,7 +158,7 @@ function courseInfo(order){
 function displayPackages(order){
   const packages=packagesForList(order);
   if(packages.length)return packages;
-  return [{courses:courseInfo(order).map(row=>({subject:row[2],board:row[3],grade:row[4],module:row[5],studentLevel:row[12],mode:row[6],campus:row[7],hours:row[8],historicalTeacher:row[9]}))}];
+  return [{courses:courseInfo(order).map(row=>({item:row[0],classType:row[1],currentTeacher:row[10],teacherDiscussed:row[11],subject:row[2],board:row[3],grade:row[4],module:row[5],studentLevel:row[12],mode:row[6],campus:row[7],hours:row[8],historicalTeacher:row[9]}))}];
 }
 function packageCourseTable(pack,suborder,{showOrderName=false}={}){
   const courses=pack.courses||[];
@@ -190,10 +191,10 @@ function renderOrderInfo(order){
     const shown=attachment&&value&&value!=='--'? `<span class="order-info-attachment">♧ ${esc(value)}</span>`:esc(value||'--');
     return `<div class="order-info-field${compact?'':' wide'}"><span class="order-info-label">${esc(label)}</span><span class="order-info-colon">:</span><span class="order-info-value">${shown}</span></div>`;
   };
-  const {fieldGroups,requirementsHeading}=window.orderAnalysisSummary;
+  const {fieldGroups}=window.orderAnalysisSummary;
   const groups=fieldGroups({submission,supplements:order.supplements});
   $('detailOrderInfo').innerHTML=groups.map(({title,fields})=>
-    `<section class="drawer-card order-info-card"><div class="drawer-card-title"><strong>${title==='排课要求'?requirementsHeading(order.status):title}</strong></div><div class="order-info-grid">${fields.map(field).join('')}</div></section>`).join('');
+    `<section class="drawer-card order-info-card"><div class="drawer-card-title"><strong>${title}</strong></div><div class="order-info-grid">${fields.map(field).join('')}</div></section>`).join('');
 }
 let selectedOrderConsultId=null;
 function linkedOrderConsults(order){
@@ -284,10 +285,25 @@ function showDetail(id,push=true,packageNumber=null){
   const combinedOrderInfo=$('salesCombinedOrderInfo');
   combinedOrderInfo.hidden=!childDetail;
   combinedOrderInfo.querySelector('.student-field-value').textContent=childDetail?.combinedOrderName||'';
-  $('detailPackages').innerHTML=shownPackages.map((pack,index)=>packageCourseTable(
-    pack,combinedDetail?suborderForPackage(order,index):childDetail,{showOrderName:combinedDetail}
-  )).join('');
-  renderOrderInfo(childDetail||(combinedDetail?window.packageOrderAssignment.summarize(order):window.packageOrderAssignment.apply(order)));
+  const detailOrder=childDetail||(combinedDetail?window.packageOrderAssignment.summarize(order):window.packageOrderAssignment.apply(order));
+  const processing=state.orderMode==='individual'&&!combinedDetail&&detailOrder.status==='处理中';
+  const completed=detailOrder.status==='已完成'||detailOrder.status==='已完结';
+  const showSchedule=completed||!processing&&detailOrder.status==='处理中';
+  const processingDetail=$('salesProcessingOrderDetail');
+  processingDetail.hidden=!(processing||showSchedule);
+  $('salesDetailCourseCard').hidden=processing||completed&&!combinedDetail;
+  if(processing) {
+    processingDetail.innerHTML=window.processingOrderDetail.render(detailOrder,shownPackages);
+  } else if(showSchedule) {
+    const orders=combinedDetail?detailOrder.childOrders:[detailOrder];
+    processingDetail.innerHTML=window.processingOrderDetail.renderScheduleCard(detailOrder,orders,combinedDetail?null:shownPackages);
+  } else processingDetail.replaceChildren();
+  if(!$('salesDetailCourseCard').hidden) {
+    $('detailPackages').innerHTML=shownPackages.map((pack,index)=>packageCourseTable(
+      pack,combinedDetail?suborderForPackage(order,index):childDetail,{showOrderName:combinedDetail}
+    )).join('');
+  }
+  renderOrderInfo(detailOrder);
   $('detailBackdrop').hidden=false;
   $('orderDrawer').hidden=false;
   document.body.style.overflow='hidden';
@@ -300,9 +316,15 @@ $('applyFilters').onclick=()=>{readFilters();state.page=1;renderList()};$('reset
   else showList(false);
 }
 window.addEventListener('popstate',readOrderRoute);
+const individualSalesStatusOptions=$('statusFilter').innerHTML;
 function setOrderListMode(mode){
   state.orderMode=mode;
   state.page=1;
+  const statusFilter=$('statusFilter');
+  const previousStatus=statusFilter.value;
+  statusFilter.innerHTML=mode==='combined'?'<option value="">请选择</option><option>处理中</option><option>已完结</option>':individualSalesStatusOptions;
+  statusFilter.value=[...statusFilter.options].some(option=>option.value===previousStatus)?previousStatus:'';
+  state.filters.status=statusFilter.value;
   for(const option of $('salesOrderListMode').querySelectorAll('button')){
     option.setAttribute('aria-pressed',option.dataset.orderMode===mode);
   }
@@ -473,7 +495,7 @@ function openHomeroomSupplement(submission){
   drawer.setAttribute('aria-label','补充排课要求');
   const frame=document.createElement('iframe');
   frame.title='补充排课要求';
-  const order={id:Date.now(),submission,course:courseNameForSubmission(submission),source:'homeroom'};
+  const order={id:Date.now(),submission,course:courseNameForSubmission(submission),attribute:'新增排课单',source:'homeroom'};
   frame.src=`educator.html?embed-homeroom-supplement=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   drawer.append(frame);
   document.body.append(drawer);
@@ -522,9 +544,13 @@ $('createOrderForm').onsubmit=event=>{
     const {issues,strategy}=analyzeDemoOrderStrategy(submitted);
     draft.precheckIssues=issues;
     if(!issues.length){
+      if(!createDemoOrder(submitted,[],[],null,strategy)){
+        activeAnalysisOrderId=null;
+        closeAiPrecheck();
+        return;
+      }
       pendingSubmissions=pendingSubmissions.filter(item=>item!==draft);
       savePendingSubmissions();
-      const order=createDemoOrder(submitted,[],[],null,strategy);
       if(activeFormDraftId===draft.id){closeCreateOrder();activeFormDraftId=null}
       showList(false);
       ['orderNumberFilter','orderNameFilter','typeFilter','statusFilter','createdFrom','createdTo','startFrom','startTo'].forEach(id=>$(id).value='');
@@ -624,20 +650,30 @@ function currentTimestamp(){
 }
 function courseNameForSubmission(submission){
   const packages=packagesForList({submission});
-  const prefixFor=pkg=>[submission.student,pkg.system,pkg.item,pkg.courses.map(course=>course.name).join('&')].filter(Boolean).join('-');
   if(packages.length>1) return window.packageOrderAssignment.combinedName(submission);
-  if(packages.length===1) return `${prefixFor(packages[0])}-1V1`;
-  return `${submission.student}-${submission.courses.map(course=>course.name).join('&')}-1v1-新增`;
+  if(packages.length===1) return window.packageOrderAssignment.packageName(submission,packages[0]);
+  return window.packageOrderAssignment.packageName(submission,{courses:submission.courses});
 }
 function createDemoOrder(submission,supplements=[],precheckIssues='',originalSubmission=null,strategy=null){
   const order={
-    id:nextOrderId++,
+    id:homeroomOrderEmbed?'homeroom-'+crypto.randomUUID():nextOrderId++,
+    source:homeroomOrderEmbed?'homeroom':'advisor',
     course:courseNameForSubmission(submission),
     created:currentTimestamp(),type:'1V1排课单',attribute:'新增排课单',handler:'李春玲',
     status:'处理中',finished:'--',applicant:'李春玲',start:submission.start,submission,supplements,precheckIssues,originalSubmission,
     strategyAnalysis:{status:'SUCCESS',...(strategy?{strategy}:{})}
   };
   if(homeroomOrderEmbed){
+    if(submission.schedulingHandler==='educator'){
+      const key='teacher-scheduling-v3-homeroom-educator-orders';
+      try{
+        const saved=JSON.parse(localStorage.getItem(key)||'[]');
+        localStorage.setItem(key,JSON.stringify([order,...(Array.isArray(saved)?saved:[])]));
+      }catch{
+        toast('排课单未能同步到教务工作台，请重试');
+        return null;
+      }
+    }
     const suborders=packagesForList(order).map(pack=>({
       name:window.packageOrderAssignment.packageName(submission,pack),
       packageName:pack.name,
@@ -681,7 +717,7 @@ function readCreateOrder(){
       };
     });
     const score=group.querySelector('.create-package-score')?.firstChild?.textContent.replace(/^目前\(期望\)成绩：/,'').trim()||'';
-    return {name,system:meta.system||courses[0]?.system||'',item:meta.item||courses[0]?.item||'',score,courses};
+    return {name,system:meta.system||courses[0]?.system||'',item:meta.item||courses[0]?.item||'',packageLevel:group.dataset.packageLevel||'普通',score,courses};
   });
   return {
     student:form.querySelector('.student-name-input').value.trim(),
@@ -700,7 +736,8 @@ function readCreateOrder(){
     courses:packages.flatMap(entry=>entry.courses),
     ...(homeroomOrderEmbed?{schedulingHandler:isHomeroomSelfScheduling()?'self':'educator'}:{}),
     ...(isHomeroomSelfScheduling()?{
-      classOwner:$('createClassOwner').value,time:'',preciseTime:null,requirement:'',requirementAttachments:[],extra:{}
+      classOwner:$('createClassOwner').value,time:'',preciseTime:null,requirement:'',requirementAttachments:[],extra:{},
+      requestedHeldSlots:requestedHeldSlots.filter(lock=>lock.student===details.customerNo).map(({id,course})=>({id,course}))
     }:{})
   };
 }
@@ -900,10 +937,37 @@ $('saveAiPrecheck').onclick=()=>{
   renderList();
   toast('已暂存');
 };
+function prefillHeldSlotOrder(){
+  if(!requestedHeldSlots.length)return;
+  const catalog=window.prototypeCourseCatalog;
+  const active=new Set(window.studentSlotLocks.active().map(lock=>lock.id));
+  const groups=new Map();
+  for(const lock of requestedHeldSlots){
+    if(!active.has(lock.id)||!lock.course||lock.course==='—')continue;
+    const [item,subject,...parts]=lock.course.split('-');
+    const mode=parts.at(-1);
+    const board=parts.length>1?parts[0]:'--';
+    const match=catalog.catalogFor(item).find(course=>course.subject===subject&&course.board===board&&course.mode===mode);
+    const grade=parts.length>2?parts.slice(1,-1).join('-'):match?.grade||'--';
+    const division=catalog.planDivisions.find(value=>catalog.systemsFor(value).some(system=>catalog.itemsFor(value,system).includes(item)));
+    const system=division&&catalog.systemsFor(division).find(value=>catalog.itemsFor(division,value).includes(item));
+    if(!groups.has(lock.course))groups.set(lock.course,{item,system,subject,board,grade,mode,historicalTeacher:lock.teacher,
+      campus:mode==='线上'?'':lock.campus||'舜元中心',hours:0,module:'/'});
+    const [start,end]=lock.time.split('-').map(value=>{
+      const [hours,minutes]=value.split(':').map(Number);
+      return hours*60+minutes;
+    });
+    groups.get(lock.course).hours+=(end-start)/60;
+  }
+  if(groups.size){
+    window.createOrderPackages.setFromCourses([...groups.values()]);
+    $('createStartDate').value=requestedHeldSlots.filter(lock=>active.has(lock.id)).map(lock=>lock.date).sort()[0];
+  }
+}
 if(homeroomOrderEmbed)document.addEventListener('DOMContentLoaded',()=>{
   const savedId=new URLSearchParams(location.search).get('resume-order-draft');
   if(savedId&&pendingSubmissions.some(draft=>draft.savedForLater&&draft.id===Number(savedId)))openAiPrecheck(savedId);
-  else openCreateOrder();
+  else{openCreateOrder();prefillHeldSlotOrder();}
 });
 $('aiPrecheckReply').oninput=event=>{
   const draft=pendingSubmissions.find(item=>item.id===activePrecheckOrderId);
@@ -968,8 +1032,13 @@ $('submitAiPrecheckReply').onclick=()=>{
     }
     const preferences=precheckTeacherPreferences(text);
     const submission={...draft.submission,end:draft.submission.endMode==='SPECIFIED_DATE'?draft.submission.end:'',extra:{...draft.submission.extra,...preferences}};
-    if(text||attachments.length)(draft.supplements||=[]).push({time:currentTimestamp(),text,attachments});
-    createDemoOrder(submission,draft.supplements||[],normalizeAiPrecheckIssues(draft.precheckIssues).map(issue=>issue.text),draft.originalSubmission||null,strategy);
+    const supplements=[...(draft.supplements||[])];
+    if(text||attachments.length)supplements.push({time:currentTimestamp(),text,attachments});
+    if(!createDemoOrder(submission,supplements,normalizeAiPrecheckIssues(draft.precheckIssues).map(issue=>issue.text),draft.originalSubmission||null,strategy)){
+      activeAnalysisOrderId=null;
+      setAiPrecheckMode('issues');
+      return;
+    }
     pendingSubmissions=pendingSubmissions.filter(item=>item!==draft);
     savePendingSubmissions();
     if(activeFormDraftId===draft.id){closeCreateOrder();activeFormDraftId=null}

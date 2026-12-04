@@ -3,7 +3,10 @@
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const storageKey = 'teacher-scheduling-v3-full-flow-orders';
+  const homeroomOrdersKey = 'teacher-scheduling-v3-homeroom-educator-orders';
   const assignment = window.packageOrderAssignment;
+  const detailParams = new URLSearchParams(location.search);
+  const homeroomDetail = window.parent !== window && detailParams.has('embed-homeroom-order-detail');
   const seed = [
     ['测试-广州03-英研课程-英国大学课程-生物-1v1-新增','生物','处理中',2,'2026-11-13 13:13:56','袁瑞(VA000165)','袁瑞(VA000165)'],
     ['刘中怡-英联邦学科-ALEVEL-数学-1v1-变更','数学','已完成',32,'2026-11-13 13:13:54','张璐(VA000914)','张璐(VA000914)'],
@@ -57,15 +60,23 @@
       packages:[{name:'英联邦学科-ALEVEL-1V1',system:'英联邦学科',item:'ALEVEL',courses:pendingAnalysisCourses}]
     }
   };
-  const readSaved = () => {
-    try { const value=JSON.parse(localStorage.getItem(storageKey)||'[]'); return Array.isArray(value)?value.filter(order=>order?.submission&&Array.isArray(order.submission.courses)):[]; }
+  const readSaved = key => {
+    try { const value=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(value)?value.filter(order=>order?.submission&&Array.isArray(order.submission.courses)):[]; }
     catch { return []; }
   };
   let tab='全部', page=1, criteria={}, selected=new Set();
   let mode=new URLSearchParams(location.search).get('order-mode')==='combined'?'combined':'individual';
+  const statusField=$('#orderListFilters [name="status"]');
+  const individualStatuses=statusField.innerHTML;
+  function syncStatusField(){
+    const previous=statusField.value;
+    statusField.innerHTML=mode==='combined'?'<option value="">选择状态</option><option>处理中</option><option>已完结</option>':individualStatuses;
+    statusField.value=[...statusField.options].some(option=>option.value===previous)?previous:'';
+    if(criteria.status)criteria.status=statusField.value;
+  }
   let pageSize=10;
   const allOrders = () => {
-    const saved=readSaved();
+    const saved=[...readSaved(homeroomOrdersKey),...readSaved(storageKey)];
     const ids=new Set(saved.map(order=>String(order.id)));
     const demoOrder={id:1,course:'授课反馈产品验收-英联邦学科-ALEVEL-商务&会计-1v1-新增',created:'2026-11-02 11:16:55',type:'1V1排课单',attribute:'新增排课单',status:'处理中',handler:'李春玲',applicant:'李春玲',start:'2026-11-02',finished:'--',method:'智能',hours:20,...demo};
     const submitted=saved.filter(order=> !(order.id>10&&order.id<=2024&&
@@ -77,6 +88,11 @@
   function showOrder(order) {
     const {childOrders,...details}=order;
     const params=new URLSearchParams({'order-list-view':String(order.id),'order-mode':mode});
+    if(homeroomDetail)params.set('embed-homeroom-order-detail','1');
+    if(assignment.isChild(details)&&location.hash.startsWith('#flow-order=')){
+      params.set('order-mode','individual');
+      params.set('detail-return','combined');
+    }
     if(assignment.combined(details)){
       const parent=allOrders().find(item=>String(item.id)===String(order.id));
       if(parent){details.status=parent.status;details.handler=parent.handler;}
@@ -86,8 +102,9 @@
   window.openEducatorPackageOrder=showOrder;
   const textMatch=(value,filter)=>String(value||'').toLowerCase().includes(String(filter||'').trim().toLowerCase());
   const filteredOrders=()=>listOrders().filter(order=>{
-    if(tab==='待分配'&&order.status!=='待分配')return false;
-    if(tab==='已分配'&&(!order.handler||order.handler==='--'||order.status==='待分配'))return false;
+    const pending=mode==='combined'?order.childOrders.some(child=>child.status==='待分配'):order.status==='待分配';
+    if(tab==='待分配'&&!pending)return false;
+    if(tab==='已分配'&&(!order.handler||order.handler==='--'||pending))return false;
     if(tab==='我的'&&!String(order.handler||'').includes('李春玲'))return false;
     if(!textMatch(order.course,criteria.name)||!textMatch(order.applicant,criteria.initiator)||!textMatch(order.handler,criteria.handler))return false;
     if(criteria.type&&order.type!==criteria.type)return false;
@@ -129,6 +146,14 @@
     $('#orderListJump').value=String(page);
   }
   function showList() {
+    if(detailParams.get('detail-return')==='combined'){
+      history.back();
+      return;
+    }
+    if(homeroomDetail){
+      window.parent.postMessage({kind:'homeroom-order-detail-close'},location.origin);
+      return;
+    }
     $('#orderPage').hidden=true;
     $('#resultPage').hidden=true;
     $('#orderListPage').hidden=false;
@@ -138,7 +163,9 @@
   }
   if(location.hash.startsWith('#flow-order=')) {
     $('#orderListPage').hidden=true;
-    $('#orderPage').hidden=false;
+    const renewalWorkbench=detailParams.has('view-renewal')
+      &&document.documentElement.classList.contains('embedded-homeroom-supplement');
+    $('#orderPage').hidden=renewalWorkbench||document.body.classList.contains('formal-page-active');
   } else {
     $('#orderListPage').hidden=false;
     $('#orderPage').hidden=true;
@@ -147,8 +174,9 @@
   $('#educatorOrderMode').addEventListener('click',event=>{
     const button=event.target.closest('[data-mode]');
     if(!button||button.dataset.mode===mode)return;
-    mode=button.dataset.mode;page=1;selected.clear();render();
+    mode=button.dataset.mode;page=1;selected.clear();syncStatusField();render();
   });
+  syncStatusField();
   $('#orderListFilters').addEventListener('submit',event=>{
     event.preventDefault();
     criteria=Object.fromEntries(new FormData(event.currentTarget).entries());
@@ -185,6 +213,7 @@
   $('#orderListPageSize').addEventListener('change',event=>{pageSize=Number(event.target.value);page=1;render();});
   $('#orderListJump').addEventListener('change',event=>{page=Number(event.target.value)||1;render();});
   $('#scheduleMenu').addEventListener('click',render);
+  window.addEventListener('storage',event=>{if(event.key===homeroomOrdersKey)render();});
   const consultFrame=$('#educatorConsultFrame');
   window.addEventListener('message',event=>{
     if(event.source!==consultFrame.contentWindow||event.data?.kind!=='CONSULT_CATALOG'||!Array.isArray(event.data.consults))return;

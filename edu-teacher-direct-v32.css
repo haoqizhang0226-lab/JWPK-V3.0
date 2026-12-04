@@ -32,7 +32,6 @@
 .flow-requirements-content #teacherDirectName{flex:1;min-width:0;height:35px;padding:0 10px;border:1px solid #cbdced;border-radius:5px;color:#233d60}
 @media(max-width:880px){.wizard[data-step="3"] .teacher-direct-toolbar{align-items:flex-start;flex-direction:column}.wizard[data-step="3"] .teacher-direct-course-actions{width:100%;justify-content:flex-end}.wizard[data-step="3"] .content-card-header{flex-wrap:wrap}}
 .wizard-header-actions { display: contents; }
-.educator-teacher-flow:is([data-step="2"],[data-step="3"]) .wizard-header .strategy-timezone-pill { order: 0; margin: 0; }
 :is(.wizard[data-step="3"],.educator-teacher-flow[data-step="2"]) .wizard-header-actions { order: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
 :is(.wizard[data-step="3"],.educator-teacher-flow[data-step="2"]) .wizard-header-actions :is(#viewTeacherStrategy,#viewFlowRequirements,#viewTeacherRequirements) {
   order: 0; min-height: 32px; margin: 0; padding: 0 12px; border: 1px solid #c8d9f5; border-radius: 5px; background: #f5f9ff; color: #2d65b5; font-size: 12px; font-weight: 700; white-space: nowrap;
@@ -108,6 +107,8 @@
 .educator-analysis-course:first-child { padding-top:0; }
 .educator-analysis-course .strategy-teacher-assignment { margin-top:10px; }
 .educator-analysis-dates { display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:10px; margin-top:12px; }
+.renewal-intake-fields { display:grid; gap:14px; }
+.renewal-intake-fields .educator-analysis-dates { margin-top:0; }
 .educator-analysis-dates label { display:grid; gap:5px; min-width:0; color:#516077; font-size:12px; }
 .educator-analysis-dates label[hidden] { display:none; }
 .educator-analysis-dates :is(input,select) { width:100%; min-height:32px; border:1px solid #d7e0ec; border-radius:4px; padding:3px 6px; background:#fff; color:#233b57; }

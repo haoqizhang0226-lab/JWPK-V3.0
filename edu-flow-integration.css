@@ -8,7 +8,6 @@
 .flow-supplement-item p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .wizard[data-step="2"] #viewFlowRequirements{order:1;margin-left:auto;min-height:30px;padding:0 12px;border:1px solid #bcd5f6;border-radius:4px;background:#f4f9ff;color:#2f78d7;font-size:12px;font-weight:700;white-space:nowrap}
 .wizard[data-step="2"] #viewFlowRequirements:hover{background:#e9f3ff}
-.wizard[data-step="2"] .strategy-timezone-pill{order:2;margin-left:0}
 .flow-requirements-overlay{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(20,35,58,.48)}
 .flow-requirements-dialog{display:flex;flex-direction:column;width:min(760px,100%);max-height:min(780px,calc(100dvh - 44px));overflow:hidden;border-radius:10px;background:#fff;box-shadow:0 24px 65px rgba(15,35,66,.25)}
 .flow-requirements-dialog>header{min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #e5edf6;color:#243b58;font-size:16px}
