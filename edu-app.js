@@ -1496,8 +1496,9 @@
     return `<div class="educator-method-switch" role="group" aria-label="${escapeHtml(course.name)}选师方式"><button type="button" data-educator-teacher-method="system" data-course-id="${course.id}" aria-pressed="${!specified}">由系统推荐老师</button><button type="button" data-educator-teacher-method="specified" data-course-id="${course.id}" aria-pressed="${specified}">指定排课老师</button></div>`;
   }
   function strategyProceedLabel(){
-    if(educatorTeacherFlow)return allTeachersSpecified()?'生成正式排课':'推荐排课老师';
-    return !homeroomSupplement&&!consultPreview&&allTeachersSpecified()?'生成正式排课':`生成${studentTargetLabel}并推荐教师`;
+    if(allTeachersSpecified())return '选择授课老师';
+    if(educatorTeacherFlow)return '推荐排课老师';
+    return `生成${studentTargetLabel}并推荐教师`;
   }
   const specifiedTeacherNames=()=>[...new Set(courses.flatMap(course=>[...course.history.map(item=>item[0]),...course.candidates.map(item=>item.name)]))];
   function resolveSpecifiedTeacher(value) {
@@ -1691,8 +1692,6 @@
     if(!open)return;
     if(lessonChange&&lessonChange.type!=='teacher'){
       state.direct=Object.fromEntries(courses.map(course=>[course.id,originalChangeTeacher(course.id)]));
-      generateSchedule();
-    }else if(homeroomSupplement&&!lessonChange&&!renewalPreview&&allTeachersSpecified()){
       generateSchedule();
     }else if(targetStep===3)openTeacherSelection();
     else openWizard(targetStep);
@@ -2387,7 +2386,7 @@
   const {pickerApprovalStore,pickerApprovalRecords:pickerApprovals,typeLabel:approvalTypeLabel,approvalTypeLabels}=window.schedulingApprovals;
   const pickerOrderKey=JSON.stringify([flowOrder?.source||'',flowOrder?.consultId||flowOrder?.id||flowOrderTitle,flowOrder?.created||'',flowStudentName]);
   let lastConsultDraftApprovals='[]';
-  const pickerState=course=>state.direct[course.id]||state.selected[course.id];
+  const pickerState=course=>state.selected[course.id];
   const regularTeacherStatus=value=>['可排','引导'].includes(value);
 
   function consultPickerSnapshot(){
@@ -2554,9 +2553,14 @@
     return Object.fromEntries(courses.map(course=>[course.id,pickerCourseCandidates(course,recommendations[course.id])]));
   }
 
+  function pickerChoices(course,candidates=pickerData.candidates){
+    const specified=state.direct[course.id];
+    return specified?[{name:specified}]:candidates[course.id];
+  }
+
   function pickerCombinations(candidates){
     const options=courses.map(course=>{
-      const names=state.direct[course.id]?[state.direct[course.id]]:candidates[course.id].map(item=>item.name);
+      const names=pickerChoices(course,candidates).map(item=>item.name);
       return (names.length?names:['未选择']).map(name=>[course.id,name]);
     });
     const assignments=new Map();
@@ -2627,6 +2631,7 @@
     const approval=pickerApprovalState(course,name);
     const {approval:qualificationApproval}=teacherLessonQualification(course,name);
     const selected=pickerState(course)===name;
+    const specified=state.direct[course.id]===name;
     const level=teacherProfiles[name]?.level;
     const flags=`data-picker-course="${course.id}" data-teacher="${escapeHtml(name)}"`;
     const approvalAction=!approval.types.length?'':approval.passed?'<span class="approval-text">● 排课审批通过</span>':
@@ -2634,8 +2639,8 @@
       !approval.missing?'<span class="approval-text pending">● 排课审批中…</span>':
       `<button class="approval" type="button" data-picker-action="request" ${flags}>提交排课审批</button>`;
     return `<article class="card" data-teacher-card>
-      ${coverage===undefined?'':`<div class="recommend"><em>✦</em> 系统推荐，可排：<b>${coverage}</b>/${pickerTotal(course)}</div>`}
-      <button class="corner" type="button" data-select-candidate="${course.id}" ${flags} aria-pressed="${selected}" aria-label="${selected?'取消选择':'选择'}${escapeHtml(name)}" ${state.direct[course.id]?'disabled':''}>✓</button>
+      ${specified||coverage!==undefined?`<div class="recommend"><em>✦</em> ${specified?'学生指定':'系统推荐'}${coverage===undefined?'':`，可排：<b>${coverage}</b>/${pickerTotal(course)}`}</div>`:''}
+      <button class="corner" type="button" data-select-candidate="${course.id}" ${flags} aria-pressed="${selected}" aria-label="${selected?'取消选择':'选择'}${escapeHtml(name)}">✓</button>
       <div class="card-content"><div class="card-title">${pickerLevelIcon(level)}<button type="button" class="link teacher-name" data-view-teacher-load="${escapeHtml(name)}" title="${escapeHtml(name)}">${escapeHtml(name)}</button></div>
       <div class="card-meta"><span class="org" title="${escapeHtml(teacherDepartmentFor(name))}">${escapeHtml(teacherDepartmentFor(name))}</span><button class="link" type="button" data-picker-action="availability" ${flags}>可排时段 <span class="chevron" aria-hidden="true">›</span></button></div>
       <div class="card-bottom"><div class="statuses">${statuses.map((status,index)=>`<button type="button" class="tag ${regularTeacherStatus(status)?'status-green':'status-orange'}" data-picker-action="statuses" ${flags} aria-label="${index?'课程':'老师'}排课状态：${escapeHtml(status)}">${escapeHtml(status)}</button>`).join('')}${qualificationApproval?`<span class="tag status-orange">${qualificationApproval}需审批</span>`:''}</div>${approvalAction}</div></div></article>`;
@@ -2678,9 +2683,10 @@
     const body=$('#wizardBody');
     const scroll=[body.querySelector('.left')?.scrollTop||0,body.querySelector('.right')?.scrollTop||0];
     body.classList.add('teacher-picker');
-    body.innerHTML=`<div class="work"><section class="pane left" aria-label="系统推荐结果"><div class="aside-heading"><h2 class="aside-title">系统推荐结果</h2></div>
+    const paneTitle=allTeachersSpecified()?'学生指定':courses.some(course=>state.direct[course.id])?'授课老师':'系统推荐结果';
+    body.innerHTML=`<div class="work"><section class="pane left" aria-label="${paneTitle}"><div class="aside-heading"><h2 class="aside-title">${paneTitle}</h2></div>
       ${courses.map(course=>{
-        const choices=state.direct[course.id]?[{name:state.direct[course.id]}]:pickerData.candidates[course.id];
+        const choices=pickerChoices(course);
         const bestByTeacher=bestByCourse.get(course.id);
         const displayedChoices=choices.map(({name})=>({name,coverage:bestByTeacher?.get(name)}));
         if(selected.length)displayedChoices.sort((a,b)=>(b.coverage??-1)-(a.coverage??-1));
@@ -2699,7 +2705,7 @@
       }).join('')}</aside></div>`;
     body.querySelector('.left').scrollTop=scroll[0];
     body.querySelector('.right').scrollTop=scroll[1];
-    const missing=courses.some(course=>!pickerState(course)&&pickerData.candidates[course.id].length);
+    const missing=courses.some(course=>!pickerState(course)&&pickerChoices(course).length);
     const transfer=canTransferPickerConsult()?'<button class="btn" data-transfer-consult>无合适方案？转教务人工处理</button>':'';
     const rerun=consultTeacherResume&&!flowOrder.processAssignedConsult?'<button class="btn" data-rerun-consult-teachers>重新推荐</button>':'';
     $('#wizardFooter').innerHTML=`${transfer}${rerun}<button class="btn btn-primary" data-generate ${!selected.length||missing?'disabled':''}>生成排课方案</button>`;
@@ -2711,7 +2717,7 @@
     let removedSelections=0;
     for(const course of courses){
       const selected=state.selected[course.id];
-      if(selected&&!updatedCandidates[course.id].some(teacher=>teacher.name===selected)){
+      if(selected&&!pickerChoices(course,updatedCandidates).some(teacher=>teacher.name===selected)){
         delete state.selected[course.id];
         pickerClosedCourses.delete(course.id);
         removedSelections++;
@@ -3505,7 +3511,7 @@
     const courseLabel=`<span class="formal-slot-course">${escapeHtml(course.name)}</span>`;
     if(state.newPlacedLessons.has(key)) return {cls:'is-new',label:courseLabel,tip:`${course.name} · 新排（点击可操作）`,clickable:true};
     if(state.resultLessons.some(row=>row[0]===date&&row[1]===time&&row[2]===course.id)) return {cls:'is-teacher',label:`<span>${escapeHtml(course.name)}</span>`,tip:'老师有课',clickable:false};
-    if(renewalPreview&&!pickerState(course))return {cls:'is-unavailable',label:'',tip:'请先选择授课老师',clickable:false};
+    if(renewalPreview&&selectedTeacher(course)==='未选择')return {cls:'is-unavailable',label:'',tip:'请先选择授课老师',clickable:false};
     if(slotIsHeld(selectedTeacher(course),date,time))return {cls:'is-unavailable',label:'已锁定',tip:'授课老师时段已锁定',clickable:false};
     if(state.pickedSlots.has(key)) return {cls:'is-selected',label:courseLabel,tip:`${course.name} · 已选择（再次点击取消）`,clickable:true};
     if(formalBackfill?.courseId===course.id&&date>=formalBackfill.start&&date<=formalBackfill.end)
@@ -4196,6 +4202,8 @@
       if(!canSelectTeacher(courses.find(course=>course.id===id),teacher))return;
       state.direct[id]=teacher;
       delete state.selected[id];
+      pickerData=null;
+      pickerClosedCourses.delete(id);
       closeRequirementReview();renderTeachers();
       notify(`已指定 ${plainName(teacher)} 为本课程老师`);
       return;
@@ -4203,6 +4211,9 @@
     if(button.hasAttribute('data-clear-direct-teacher')) {
       const id=button.dataset.clearDirectTeacher;
       delete state.direct[id];
+      delete state.selected[id];
+      pickerData=null;
+      pickerClosedCourses.delete(id);
       closeRequirementReview();renderTeachers();
       notify('已取消本课程指定老师');
       return;
@@ -4372,7 +4383,7 @@
       const date=$('#formalManualDate').value;
       const time=$('#formalManualTime').value;
       if(!date) {notify('请选择日期');return;}
-      if(renewalPreview&&!pickerState(courses.find(course=>course.id===courseId))) {notify('请先选择授课老师');return;}
+      if(renewalPreview&&selectedTeacher(courses.find(course=>course.id===courseId))==='未选择') {notify('请先选择授课老师');return;}
       if(state.resultLessons.some(row=>row[0]===date&&row[1]===time)) {notify('该时段已有课程，请选择其他时间');return;}
       state.resultLessons.push([date,time,courseId]);
       state.newPlacedLessons.add(formalLessonKey([date,time,courseId]));
@@ -4649,7 +4660,6 @@
       if(educatorTeacherFlow&&hasMissingSpecifiedTeacher()){notify('请先为选择指定方式的课程指定老师');return;}
       const error=validateDraft();
       if(error){notify(error);return;}
-      if(!homeroomSupplement&&!consultPreview&&allTeachersSpecified()){generateSchedule();return;}
       state.strategyEditFromTeachers=false;
       state.selected={};
       openTeacherSelection();
@@ -4678,7 +4688,8 @@
     }
     if(button.hasAttribute('data-select-candidate')) {
       const courseId=button.dataset.selectCandidate;
-      if(state.direct[courseId])return;
+      const course=courses.find(item=>item.id===courseId);
+      if(!course||!pickerChoices(course).some(({name})=>name===button.dataset.teacher))return;
       if(state.selected[courseId]===button.dataset.teacher){
         delete state.selected[courseId];
         pickerClosedCourses.delete(courseId);
@@ -4699,7 +4710,7 @@
     if(button.hasAttribute('data-generate')||button.hasAttribute('data-confirm-picker-partial')) {
       if($('.wizard').dataset.loading==='true')return;
       const missing=courses.filter(course=>!pickerState(course));
-      if(missing.some(course=>pickerData.candidates[course.id].length)||missing.length===courses.length)return;
+      if(missing.some(course=>pickerChoices(course).length)||missing.length===courses.length)return;
       const pending=selectedTeacherApprovals().filter(course=>!pickerApprovalState(course,pickerState(course)).passed);
       if(pending.length&&(consultPreview||renewalPreview)){
         pending.forEach(course=>requestPickerApproval(course,pickerState(course)));
@@ -4943,7 +4954,7 @@
       if(preview?.resultLessons?.length||(renewalOperationView&&hasTeacher)||(!renewalOperationView&&preview)){
         if(!state.draft)state.draft=initialConsultStrategy();
         renderResult(true);
-      }else if(renewalOperationView||(progress&&hasTeacher)){
+      }else if(renewalOperationView||(progress&&courses.some(course=>pickerState(course)||state.direct[course.id]))){
         state.completed=false;
         if(!state.draft)state.draft=initialConsultStrategy();
         if(renewalOperationView)$('#orderPage').hidden=true;
