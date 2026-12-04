@@ -40,16 +40,18 @@
   .requirement-history { grid-template-columns:1fr; gap:5px; }
 }
 body {
+  --plan-detail-drawer-left: 164px;
   --scheduling-drawer-top: 0px;
   --scheduling-drawer-left: 0px;
   --scheduling-drawer-gutter: clamp(14px, 1.6vw, 28px);
 }
 body.prototype-nav-active { --scheduling-drawer-top: 44px; }
-body.sales-workspace, body.educator-workspace { --scheduling-drawer-left: 164px; }
+body.sales-workspace { --scheduling-drawer-left: var(--plan-detail-drawer-left); }
+body.educator-workspace { --scheduling-drawer-left: 164px; }
 body.educator-workspace.formal-page-active { --scheduling-drawer-left: 54px; }
 body.homeroom-page { --scheduling-drawer-left: 163px; --scheduling-drawer-top: 49px; }
 @media (max-width: 1160px) {
-  body.sales-workspace { --scheduling-drawer-left: 150px; }
+  body { --plan-detail-drawer-left: 150px; }
 }
 @media (max-width: 850px) {
   body.educator-workspace { --scheduling-drawer-left: 54px; }
@@ -139,7 +141,6 @@ body.educator-workspace .educator-drawer-frame:not([hidden]) {
   min-height: 0;
 }
 
-dialog.hr-batch-dialog.hr-lesson-dialog,
 dialog.hr-order-form-dialog:is(.hr-change-frame-dialog, .hr-scheduling-active),
 dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
   inset: var(--scheduling-drawer-top) 0 0 var(--scheduling-drawer-left);
@@ -148,8 +149,14 @@ dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
   max-width: none;
   max-height: none;
 }
-:is(.hr-batch-dialog.hr-lesson-dialog, .hr-order-form-dialog.hr-change-frame-dialog, .hr-order-form-dialog.hr-scheduling-active, .hr-service-dialog:has(> .hr-renewal-schedule-frame))::backdrop {
+:is(.hr-order-form-dialog.hr-change-frame-dialog, .hr-order-form-dialog.hr-scheduling-active, .hr-service-dialog:has(> .hr-renewal-schedule-frame))::backdrop {
   background: transparent;
+}
+dialog.hr-order-form-dialog.hr-change-frame-dialog.hr-batch-change-frame {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(1020px, calc(100vw - 40px));
+  height: 100dvh;
 }
 .hr-batch-dialog .hr-batch-list { overscroll-behavior: contain; }
 .hr-batch-dialog .hr-batch-table th { position: sticky; top: 0; z-index: 1; }

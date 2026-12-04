@@ -62,9 +62,28 @@
     { id: 'union_suzhou', name: '唯寻苏州', parent: 'jiangsu', teacherId: 'union_suzhou', sourceId: 'suzhou_sales' },
     { id: 'union_suzhou_teaching', name: '教学部', parent: 'union_suzhou', teacherId: 'union_suzhou_teaching' }
   ];
-  const tier = (orgIds, approvalRequired = false, approvalText = '') => {
+  const scopeLabels = {
+    ALL: '全部',
+    EDUCATOR_SCHEDULE: '教务排课',
+    EDUCATOR_MATCH: '教务匹配',
+    ADVISOR_CONSULT: '顾问咨单',
+    HOMEROOM_SCHEDULE: '学管排课',
+    HOMEROOM_RENEWAL: '学管续排'
+  };
+  const scopeFields = Object.entries(scopeLabels);
+  function normalizeScopes(input) {
+    const values = Array.isArray(input) ? input : [input];
+    if (values.includes('ALL')) return ['ALL'];
+    const valid = scopeFields.map(([key]) => key).filter(key => values.includes(key));
+    return valid.length ? valid : ['ALL'];
+  }
+  const tier = (orgIds, approvalRequired = false, approver = '', scopes = ['ALL']) => {
     const selected = [...new Set(Array.isArray(orgIds) ? orgIds : orgIds ? [orgIds] : [])];
-    return { orgIds: selected, job: 'ALL', descendants: true, approvalRequired, approvalText };
+    return {
+      orgIds: selected, job: 'ALL', descendants: true, approvalRequired,
+      approver: approvalRequired ? String(approver ?? '').trim() : '',
+      scopes: normalizeScopes(scopes)
+    };
   };
   const entry = (id, mode, conditions, tiers) => ({ id, mode, conditions, tiers });
   const defaults = [
@@ -76,7 +95,7 @@
       entry('R005', 'ONLINE', ['union_sales', 'suzhou_sales'], [tier('union_puxi'), tier('union_pudong'), tier('union_suzhou')])
     ] },
     { id: 'G002', name: '托福课程规则', courseIds: ['TOEFL'], entries: [
-      entry('R006', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi', true, '推荐英联邦浦西中心老师需先由所属教学部门负责人审批。'), tier('oxmu_teaching', true, '推荐橡沐教学部老师需先向该部门负责人提交跨团队排课审批。')]),
+      entry('R006', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi', true, '英联邦浦西教学负责人'), tier('oxmu_teaching', true, '橡沐教学负责人')]),
       entry('R007', 'ONLINE', ['oxmu_sales', 'union_sales'], [tier('oxmu'), tier('union_puxi')])
     ] },
     { id: 'G003', name: '雅思课程规则', courseIds: ['IELTS'], entries: [
@@ -92,12 +111,11 @@
     for (const old of Array.isArray(raw.tiers) ? raw.tiers : []) {
       const previousApprovals = Object.values(old.approvalByOrg || {}).filter(item => item?.required);
       const approvalRequired = !!old.approvalRequired || previousApprovals.length > 0;
-      const approvalText = [...new Set([old.approvalText, ...previousApprovals.map(item => item.text)].map(value => String(value || '').trim()).filter(Boolean))].join('；').slice(0, 300);
-      const row = tier(Array.isArray(old.orgIds) ? old.orgIds : old.orgId || '', approvalRequired, approvalText);
-      const duplicate = tiers.find(item => row.orgIds.length && item.orgIds.join('|') === row.orgIds.join('|'));
+      const row = tier(Array.isArray(old.orgIds) ? old.orgIds : old.orgId || '', approvalRequired, old.approver, old.scopes ?? old.scope);
+      const duplicate = tiers.find(item => row.orgIds.length && item.scopes.join('|') === row.scopes.join('|') && item.orgIds.join('|') === row.orgIds.join('|'));
       if (!duplicate) { tiers.push(row); continue; }
       duplicate.approvalRequired ||= row.approvalRequired;
-      if (row.approvalText && !duplicate.approvalText.includes(row.approvalText)) duplicate.approvalText = [duplicate.approvalText, row.approvalText].filter(Boolean).join('；').slice(0, 300);
+      if (!duplicate.approver) duplicate.approver = row.approver;
     }
     const mode = raw.mode === 'ONLINE' ? 'ONLINE' : 'OFFLINE_OMO';
     const conditions = Array.isArray(raw.conditions) ? raw.conditions.map(id => mode === 'OFFLINE_OMO' && id === 'suzhou' ? 'suyue' : id) : [];
@@ -190,16 +208,20 @@
       const used = new Map();
       rule.tiers.forEach((row, index) => {
         if (!row.orgIds?.length) { issues.push(`${label}的第 ${index + 1} 位尚未选择教师架构。`); return; }
-        if (row.approvalRequired && !String(row.approvalText || '').trim()) issues.push(`${label}的第 ${index + 1} 位勾选了排课需审批，请填写提示文案。`);
+        if (!row.scopes.length) issues.push(`${label}的第 ${index + 1} 位请至少选择一个可用范围。`);
+        if (row.approvalRequired && !String(row.approver || '').trim()) issues.push(`${label}的第 ${index + 1} 位勾选了排课需审批，请填写审批人。`);
         for (const orgId of row.orgIds) {
           if (!orgs.some(item => item.id === orgId)) { issues.push(`${label}的第 ${index + 1} 位包含未知教师架构 ${orgId}。`); continue; }
           for (const member of orgScope(orgId)) {
-            if (used.has(member)) {
-              const previous = used.get(member);
+            const scopes = used.get(member) || [];
+            const overlap = scopes.find(item => item.scopes.includes('ALL') || row.scopes.includes('ALL') || item.scopes.some(scope => row.scopes.includes(scope)));
+            if (overlap) {
+              const previous = overlap.index;
               issues.push(previous === index ? `${label}的第 ${index + 1} 位所选教师架构范围交叉。` : `${label}的第 ${previous + 1} 位与第 ${index + 1} 位教师架构范围交叉。`);
               break;
             }
-            used.set(member, index);
+            scopes.push({ scopes: row.scopes, index });
+            used.set(member, scopes);
           }
         }
       });
@@ -237,7 +259,7 @@
       const key = `teacher:${group.id}:${rule.id}:${index}`;
       const fullNames = row.orgIds.map(orgFullName);
       const summary = fullNames.length ? compactOrgPath(fullNames[0]) : '未选择架构';
-      return `<div class="org-detail-anchor"><button type="button" class="org-chip" data-show-org-path="${escapeHtml(key)}" aria-expanded="${state.activeOrgPopover === key}" aria-label="查看完整教师组织架构"><span class="org-chip-name">${escapeHtml(summary)}</span>${fullNames.length > 1 ? `<b class="org-selection-count">+${fullNames.length - 1}</b>` : ''}${row.approvalRequired ? `<span class="approval-mark" aria-label="审批提示：${escapeHtml(row.approvalText)}">排课需审批<span class="approval-tooltip" role="tooltip">${escapeHtml(row.approvalText)}</span></span>` : ''}</button>${orgHierarchyPopover(key, fullNames)}</div>`;
+      return `<div class="org-detail-anchor"><button type="button" class="org-chip" data-show-org-path="${escapeHtml(key)}" aria-expanded="${state.activeOrgPopover === key}" aria-label="查看完整教师组织架构"><span class="org-chip-name">${escapeHtml(summary)}</span>${fullNames.length > 1 ? `<b class="org-selection-count">+${fullNames.length - 1}</b>` : ''}${row.approvalRequired ? `<span class="approval-mark">排课需审批</span>` : ''}</button><span class="priority-tier-summary">${row.scopes.map(scope => `<span class="priority-scope-badge">${escapeHtml(scopeLabels[scope])}</span>`).join('')}${row.approvalRequired ? `<span>审批人：${escapeHtml(row.approver || '待填写')}</span>` : ''}</span>${orgHierarchyPopover(key, fullNames)}</div>`;
     }).join('<i>›</i>') || '<span>尚未配置教师架构</span>';
   }
   function conditionPreview(group, rule) {
@@ -255,7 +277,7 @@
   function groupCard(group) {
     return `<article class="group-card"><header class="group-card-head"><h2>${escapeHtml(group.name)}</h2><div class="group-card-actions"><button type="button" class="button button-quiet" data-edit-group="${escapeHtml(group.id)}">编辑基本信息</button></div></header><div class="group-course-panel"><small>适用课程项</small><div class="group-course-items">${group.courseIds.length ? group.courseIds.map(id => `<span title="${escapeHtml(coursePath(id))}">${escapeHtml(coursePath(id))}</span>`).join('') : '<span class="unassigned">尚未选择课程项</span>'}</div></div><div class="group-modules">${modeModule(group, 'OFFLINE_OMO')}${modeModule(group, 'ONLINE')}</div></article>`;
   }
-  function render() { $('#groupList').innerHTML = state.groups.length ? state.groups.map(groupCard).join('') : '<div class="group-empty-page">暂无教师排课规则，点击“新增教师排课规则”开始配置。</div>'; }
+  function render() { $('#groupList').innerHTML = state.groups.length ? state.groups.map(groupCard).join('') : '<div class="group-empty-page">暂无教师推荐规则，点击“新增教师推荐规则”开始配置。</div>'; }
   function openModal(title, body, actions) { $('#modalTitle').textContent = title; $('#modalBody').innerHTML = body; $('#modalActions').innerHTML = actions; $('#modalBackdrop').hidden = false; }
   function closeModal() { $('#modalBackdrop').hidden = true; }
   function initialPicker(selectedIds) {
@@ -382,7 +404,7 @@
       $('#entryPriorityList').innerHTML = draft.tiers.length ? draft.tiers.map((row, index) => {
         const fullNames = row.orgIds.map(orgFullName);
         const summary = fullNames.length ? `${fullNames[0]}${fullNames.length > 1 ? ` +${fullNames.length - 1}` : ''}` : '选择教师架构';
-        return `<div class="priority-row ${state.editing.openTeacherTree === index ? 'tree-open' : ''}" data-tier="${index}"><span class="priority-rank">${index + 1}</span><div class="teacher-org-picker"><button type="button" class="teacher-org-trigger ${row.orgIds.length ? 'has-value' : ''}" data-open-teacher-tree="${index}" aria-expanded="${state.editing.openTeacherTree === index}" title="${escapeHtml(fullNames.join('、'))}"><span>${escapeHtml(summary)}</span><i aria-hidden="true">⌄</i></button>${state.editing.openTeacherTree === index ? editableOrgTree('teacher', row.orgIds, state.editing.treeExpanded) : ''}</div><div class="priority-options"><label class="approval-option ${row.approvalRequired ? 'selected' : ''}"><input type="checkbox" data-field="approvalRequired" ${row.approvalRequired ? 'checked' : ''}>排课需审批</label>${row.approvalRequired ? `<input type="text" class="approval-text-input" data-field="approvalText" maxlength="300" placeholder="请输入审批提示文案" value="${escapeHtml(row.approvalText)}">` : ''}</div><div class="row-actions"><button type="button" data-move="up" aria-label="上移" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="down" aria-label="下移" ${index === draft.tiers.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="danger" data-remove-tier aria-label="删除架构">×</button></div></div>`;
+        return `<div class="priority-row ${state.editing.openTeacherTree === index ? 'tree-open' : ''}" data-tier="${index}"><span class="priority-rank">${index + 1}</span><div class="teacher-org-picker"><button type="button" class="teacher-org-trigger ${row.orgIds.length ? 'has-value' : ''}" data-open-teacher-tree="${index}" aria-expanded="${state.editing.openTeacherTree === index}" title="${escapeHtml(fullNames.join('、'))}"><span>${escapeHtml(summary)}</span><i aria-hidden="true">⌄</i></button>${state.editing.openTeacherTree === index ? editableOrgTree('teacher', row.orgIds, state.editing.treeExpanded) : ''}</div><div class="priority-scope" role="group" aria-label="可用范围"><span class="priority-scope-label">可用范围</span><div class="priority-scope-choices">${scopeFields.map(([value, label]) => `<label class="priority-scope-choice"><input type="checkbox" data-field="scope" value="${value}" ${row.scopes.includes(value) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div><div class="priority-options"><label class="approval-option ${row.approvalRequired ? 'selected' : ''}"><input type="checkbox" data-field="approvalRequired" ${row.approvalRequired ? 'checked' : ''}>排课需审批</label>${row.approvalRequired ? `<input type="text" class="approval-person-input" data-field="approver" aria-label="审批人" required maxlength="80" placeholder="请输入审批人" value="${escapeHtml(row.approver)}">` : ''}</div><div class="row-actions"><button type="button" data-move="up" aria-label="上移" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="down" aria-label="下移" ${index === draft.tiers.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="danger" data-remove-tier aria-label="删除架构">×</button></div></div>`;
       }).join('') : '<div class="priority-empty">尚未添加教师架构</div>';
     }
     const proposed = type === 'group' ? draft : entryGroupDraft();
@@ -403,7 +425,7 @@
   $('#addTeacherRule').addEventListener('click', () => {
     state.creatingCourseIds = [];
     state.creatingPicker = initialPicker([]);
-    openModal('新增教师排课规则', '<label class="name-field"><span>规则名称</span><input id="newGroupName" type="text" maxlength="40" placeholder="请输入规则名称"></label><div class="create-course-section"><strong>适用课程项（可多选）</strong><div class="course-picker" id="createCourseChoices"></div></div>', '<button type="button" class="button button-quiet" data-close-modal>取消</button><button type="button" class="button button-primary" data-confirm-create>提交</button>');
+    openModal('新增教师推荐规则', '<label class="name-field"><span>规则名称</span><input id="newGroupName" type="text" maxlength="40" placeholder="请输入规则名称"></label><div class="create-course-section"><strong>适用课程项（可多选）</strong><div class="course-picker" id="createCourseChoices"></div></div>', '<button type="button" class="button button-quiet" data-close-modal>取消</button><button type="button" class="button button-primary" data-confirm-create>提交</button>');
     renderCreateCourseChoices();
   });
   $('#groupList').addEventListener('click', event => {
@@ -468,14 +490,33 @@
   $('#entryPriorityList').addEventListener('change', event => {
     if (state.editing?.type !== 'entry') return;
     const row = event.target.closest('[data-tier]');
-    if (!row || event.target.dataset.field !== 'approvalRequired') return;
-    state.editing.draft.tiers[Number(row.dataset.tier)].approvalRequired = event.target.checked;
-    renderEditor();
+    if (!row) return;
+    const tierRow = state.editing.draft.tiers[Number(row.dataset.tier)];
+    if (event.target.dataset.field === 'scope') {
+      const scope = event.target.value;
+      const checked = event.target.checked;
+      if (!Object.hasOwn(scopeLabels, scope)) return;
+      if (scope === 'ALL' && checked) tierRow.scopes = ['ALL'];
+      else {
+        const selected = new Set(tierRow.scopes);
+        if (checked) {
+          selected.delete('ALL');
+          selected.add(scope);
+        } else selected.delete(scope);
+        tierRow.scopes = scopeFields.map(([value]) => value).filter(value => selected.has(value));
+      }
+      renderEditor();
+      $('#entryPriorityList').querySelector?.(`[data-tier="${row.dataset.tier}"] [data-field="scope"][value="${scope}"]`)?.focus();
+    } else if (event.target.dataset.field === 'approvalRequired') {
+      tierRow.approvalRequired = event.target.checked;
+      if (!tierRow.approvalRequired) tierRow.approver = '';
+      renderEditor();
+    }
   });
   $('#entryPriorityList').addEventListener('input', event => {
-    if (state.editing?.type !== 'entry' || event.target.dataset.field !== 'approvalText') return;
+    if (state.editing?.type !== 'entry' || event.target.dataset.field !== 'approver') return;
     const row = event.target.closest('[data-tier]');
-    if (row) state.editing.draft.tiers[Number(row.dataset.tier)].approvalText = event.target.value;
+    if (row) state.editing.draft.tiers[Number(row.dataset.tier)].approver = event.target.value;
   });
   $('#saveGroup').addEventListener('click', saveEditor);
   $('#closeDrawer').addEventListener('click', () => closeEditor());
